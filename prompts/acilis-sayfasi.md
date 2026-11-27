@@ -89,7 +89,7 @@ Yazı ölçüleri:
 
 5. Alt satır (küçük, monospace, sola yaslı): "KURALLAR: ANONİM SİPARİŞ YOK · TAKİP YOK · YALNIZCA OLUMLU, TEMASSIZ JESTLER". Bunlar ürünün gerçek kurallarıdır; başka footer içeriği yok.
 
-6. Son kullanılan mod: Gönder ya da Kazan'a tıklanınca localStorage'a "tesadufMod" yaz. Sayfa tekrar açıldığında OTOMATİK YÖNLENDİRME YAPMA. Başlık bölümünün üstünde tek satırlık monospace bir bağlantı göster: "SON KALDIĞIN YER: KAZAN →" (ya da GÖNDER). Başka bir şey ekleme.
+6. Son kullanılan mod: Gönder ya da Kazan'a tıklanınca localStorage'a "tesadufMod" anahtarıyla "gonder" ya da "kazan" yaz. Sayfa tekrar açıldığında OTOMATİK YÖNLENDİRME YAPMA. Başlık bölümünün üstünde tek satırlık monospace bir bağlantı göster: "SON KALDIĞIN YER: KAZAN →" (ya da GÖNDER). Başka bir şey ekleme.
 
 ## Etkileşim
 - Bloklarda hover ve focus: ok 6px sağa kayar, çerçeve 2px'ten 3px'e kalınlaşır. Başka animasyon yok.
