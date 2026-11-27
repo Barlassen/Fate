@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
+import { aktifDil } from "./dil";
 
 function varsayilanSunucu() {
   if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -29,7 +30,7 @@ async function istek(yontem, yol, govde) {
   });
   let veri = {};
   try { veri = await r.json(); } catch {}
-  if (!r.ok) throw new Error(veri.hata || `Sunucu hatası ${r.status}`);
+  if (!r.ok) throw new Error(veri.hata || (aktifDil() === "tr" ? `Sunucu hatası ${r.status}` : `Server error ${r.status}`));
   return veri;
 }
 const get = (y) => istek("GET", y);

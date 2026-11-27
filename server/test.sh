@@ -65,8 +65,8 @@ fi
 [ "$(printf %s "$FOTO" | base64 -d 2>/dev/null | head -c 2 | xxd -p)" = "ffd8" ] && echo "Test JPEG hazır (${#FOTO} karakter base64)" || echo "Uyarı: JPEG başlığı yok"
 
 # ---- sunucuyu başlat (AI kapalı, Türkçe metinler: aşağıdaki kontroller Türkçe metinlere bakar) ----
-export DIL=tr
-env -u ANTHROPIC_API_KEY DIL=tr PORT="$PORT" node "$TMP/srv/server.js" > "$TMP/sunucu.log" 2>&1 &
+export DIL=tr SIM=0
+env -u ANTHROPIC_API_KEY DIL=tr SIM=0 PORT="$PORT" node "$TMP/srv/server.js" > "$TMP/sunucu.log" 2>&1 &
 SPID=$!
 for _ in $(seq 1 40); do curl -s "$URL/api/saglik" >/dev/null 2>&1 && break; sleep 0.25; done
 curl -s "$URL/api/saglik" >/dev/null 2>&1 || { echo "Sunucu açılmadı:"; cat "$TMP/sunucu.log"; exit 1; }
@@ -266,7 +266,7 @@ mkdir -p "$TMP/srv_en"
 cp server.js package.json "$TMP/srv_en/"
 cp -R panel "$TMP/srv_en/panel"
 ln -s "$PWD/node_modules" "$TMP/srv_en/node_modules"
-env -u ANTHROPIC_API_KEY DIL=en PORT="$PORT_EN" node "$TMP/srv_en/server.js" > "$TMP/sunucu_en.log" 2>&1 &
+env -u ANTHROPIC_API_KEY DIL=en SIM=0 PORT="$PORT_EN" node "$TMP/srv_en/server.js" > "$TMP/sunucu_en.log" 2>&1 &
 SPID_EN=$!
 for _ in $(seq 1 40); do curl -s "$URL_EN/api/saglik" >/dev/null 2>&1 && break; sleep 0.25; done
 URL_TR="$URL"; URL="$URL_EN"

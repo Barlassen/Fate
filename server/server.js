@@ -69,6 +69,7 @@ const AYAR = {
 };
 // L(en, tr): insanın gördüğü metin, AYAR.dil'e göre
 const L = (en, tr) => (AYAR.dil === "tr" ? tr : en);
+const kaynakEn = (k) => String(k || "").replace(/^kural/, "rules").replace(/^yedek/, "fallback rules");
 const paketFiyat = (n) => (n === 1 ? 9900 : n === 3 ? 29900 : 9900 * n);
 
 // ---------- Durum ----------
@@ -396,7 +397,7 @@ async function siparisVer(b) {
   do { ortakKod = String(Math.floor(1000 + Math.random() * 9000)); } while (kullanilan.has(ortakKod));
   const sip = {
     id, olusturma: simdi(), gonderen: String(b.gonderen || "").trim(), hedefAd: String(b.hedefAd || "").trim(), hedefTel: b.hedefTel || "",
-    iliski: b.iliski || "", ton: b.ton || "sıcak", anonim: !!b.anonim, notlar: b.notlar || "",
+    sim: !!b.sim, iliski: b.iliski || "", ton: b.ton || "sıcak", anonim: !!b.anonim, notlar: b.notlar || "",
     tanima: { saat: b.tanima?.saat || "", kiyafet: b.tanima?.kiyafet || "", aliskanlik: b.tanima?.aliskanlik || "", not: b.tanima?.not || "", fotoId },
     duraklar,
     sucOrtagi: !!b.sucOrtagi, ortakKod,
@@ -420,7 +421,7 @@ async function siparisVer(b) {
   if (k.karar === "ret") {
     sip.durum = "reddedildi";
     defter("RET", 0, L(`${id} rejected: ${k.gerekce}`, `${id} reddedildi: ${k.gerekce}`), id);
-    olay(L(`${id} rejected (${kaynak}). ${k.gerekce}`, `${id} reddedildi (${kaynak}). ${k.gerekce}`), "ret");
+    olay(L(`${id} rejected (${kaynakEn(kaynak)}). ${k.gerekce}`, `${id} reddedildi (${kaynak}). ${k.gerekce}`), "ret");
     kaydet();
     return { siparis: sip };
   }
@@ -444,7 +445,7 @@ async function siparisVer(b) {
     S.gorevler[gid] = g;
     sip.gorevler.push(gid);
   });
-  olay(L(`${id} accepted (${kaynak}). ${sip.gorevler.length} ${sip.gorevler.length === 1 ? "task" : "tasks"} sent to Fate agents.`, `${id} kabul edildi (${kaynak}). ${sip.gorevler.length} görev tesadüfçülere gitti.`), "kabul");
+  olay(L(`${id} accepted (${kaynakEn(kaynak)}). ${sip.gorevler.length} ${sip.gorevler.length === 1 ? "task" : "tasks"} sent to Fate agents.`, `${id} kabul edildi (${kaynak}). ${sip.gorevler.length} görev tesadüfçülere gitti.`), "kabul");
   kaydet();
   return { siparis: sip };
 }
@@ -535,9 +536,10 @@ function sahneOzet() {
     insanDokunusu: S.insanDokunusu || 0,
     basvurular: Object.values(S.eller).filter((e) => e.dogrulama && e.dogrulama.kaynak !== "demo").map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, nokta: e.nokta.ad, ...dogrulamaOzet(e) })).reverse(),
     cekimler: Object.values(S.eller).flatMap((e) => (e.cekimler || []).map((c) => ({ ...c, elId: e.id, elAd: e.ad }))).slice(-10).reverse(),
+    sim: !!AYAR.sim,
     kasa: kasa(), olaylar: S.olaylar.slice(0, 25),
     siparisler: Object.values(S.siparisler).reverse().slice(0, 6).map((s) => ({
-      id: s.id, hedefMaske: s.kartAcildi ? s.hedefAd : "████", gonderen: s.kartAcildi ? s.gonderen : "████", durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, kart: s.kartAcildi ? s.kart : null,
+      id: s.id, sim: !!s.sim, hedefMaske: s.kartAcildi ? s.hedefAd : "████", gonderen: s.kartAcildi ? s.gonderen : "████", durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, kart: s.kartAcildi ? s.kart : null,
       // panel için eklenen alanlar
       zaman: s.olusturma ? new Date(s.olusturma).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : null, sucOrtagi: !!s.sucOrtagi, kartAcildi: !!s.kartAcildi,
       ulasti: s.gorevler.filter((x) => S.gorevler[x]?.durum === "teslim").length, toplam: s.gorevler.length,
@@ -547,7 +549,7 @@ function sahneOzet() {
     })),
     eller: Object.values(S.eller).map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, burada: e.burada, cuzdan: e.cuzdan, puan: e.puan, nokta: e.nokta?.ad || null, konumDogrulandi: !!e.konumDogrulandi })),
     defter: S.defter.slice(-30).reverse(),
-    ai: client ? "açık" : "kapalı (yedek kurallar)",
+    ai: client ? L("on", "açık") : L("off (fallback rules)", "kapalı (yedek kurallar)"),
   };
 }
 
@@ -561,6 +563,100 @@ function govde(req) {
 }
 
 S = yukle() || tohum();
+
+// ---------- Simülasyon: panelde sürekli akış ----------
+// Sahte gönderenlerden sipariş gelir (kararı gerçek AI verir), sanal Fate agent'lar görevleri
+// kabul eder, yola çıkar, teslim eder; biriken kazancı AI onayıyla çeker. Panelde "SIM" etiketlidir.
+AYAR.sim = process.env.SIM !== "0";
+const SIM = {
+  gonderen: ["Mert", "Ayşe", "Kerem", "Lara", "Emir", "Defne", "Arda", "Nil", "Kaan", "İpek", "Sarp", "Ada"],
+  hedef: ["Elif", "Can", "Duru", "Ozan", "Mina", "Efe", "Asya", "Bora", "Ela", "Deniz", "Selin", "Tuna"],
+  iliski: ["partner", "aile", "arkadaş", "iş arkadaşı"],
+  ton: ["sıcak", "komik", "şiirsel"],
+  not: ["Bu hafta sınavları kötü geçti.", "Yeni işine başladı.", "Doğum günü yarın.", "Uzak mesafe ilişkisi, bugün kampüste.", "Kedisinin adı Pamuk.", "Sabahları hep geç kalır.", "İlk konserini verdi.", "Taşınma haftası, çok yorgun.", "Mezuniyet projesini teslim etti.", "Her gün aynı simidi alır."],
+  kiyafet: ["sarı atkı", "kırmızı bere", "yeşil mont", "siyah gözlük", "mavi çanta", "çizgili kazak"],
+  sarki: ["Duman - Bu Akşam", "Sezen Aksu - Firuze", "Barış Manço - Gülpembe", "MFÖ - Ele Güne Karşı"],
+  aiSurer: false, sonSiparis: 0, sonCekim: 0,
+};
+const sec = (a) => a[Math.floor(Math.random() * a.length)];
+async function simSiparis() {
+  const onayli = Object.values(S.eller).filter(dogrulandi);
+  if (!onayli.length) return;
+  const n = Math.random() < 0.5 ? 1 : Math.random() < 0.6 ? 2 : 3;
+  const sucOrtagi = Math.random() < 0.5;
+  const duraklar = [];
+  for (let i = 0; i < n; i++) {
+    const el = sec(onayli);
+    const uygun = el.jestler.filter((j) => sucOrtagi || !["alkis", "sarki", "parola"].includes(j));
+    if (!uygun.length) continue;
+    const jest = sec(uygun);
+    const saat = new Date(Date.now() + (20 + i * 20) * 60000);
+    const hh = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(Math.floor(d.getMinutes() / 20) * 20).padStart(2, "0");
+    duraklar.push({ elId: el.id, jest, tur: ["alkis", "sarki", "parola"].includes(jest) ? "ortak" : "dogal", dilim: hh(saat) + "-" + hh(new Date(saat.getTime() + 20 * 60000)), sarki: jest === "sarki" ? sec(SIM.sarki) : undefined });
+  }
+  if (!duraklar.length) return;
+  await siparisVer({
+    sim: true, gonderen: sec(SIM.gonderen), hedefAd: sec(SIM.hedef), iliski: sec(SIM.iliski), ton: sec(SIM.ton), sucOrtagi,
+    notlar: sec(SIM.not), tanima: { kiyafet: sec(SIM.kiyafet), saat: duraklar[0].dilim.split("-")[0] }, duraklar,
+    anonim: Math.random() < 0.08, // ara sıra AI'ın reddettiği bir sipariş
+  });
+}
+function simGorevAdimi() {
+  const simdiMs = Date.now();
+  for (const g of Object.values(S.gorevler)) {
+    const sip = S.siparisler[g.siparisId];
+    if (!sip?.sim || kapandi(g)) continue;
+    g.simSonraki ||= simdiMs + 4000 + Math.random() * 6000;
+    if (simdiMs < g.simSonraki) continue;
+    g.simSonraki = simdiMs + 5000 + Math.random() * 9000;
+    const zar = Math.random();
+    if (g.durum === "teklif") {
+      if (zar < 0.15) teklifDevret(g, L("Fate agent declined", "tesadüfçü reddetti"));
+      else { g.durum = "atandi"; olay(L(`${g.id}: ${S.eller[g.elId]?.ad} accepted the task`, `${g.id}: ${S.eller[g.elId]?.ad} görevi kabul etti`), "kabul"); }
+    } else if (g.durum === "atandi" && !g.yolda) {
+      g.yolda = true; olay(L(`${g.id}: ${S.eller[g.elId]?.ad} is heading to the spot`, `${g.id}: ${S.eller[g.elId]?.ad} noktaya gidiyor`));
+    } else if (g.durum === "atandi") {
+      g.durum = "hedef_geliyor"; g.sinyal = g.tur === "ortak" ? L("Accomplice: recipient arriving, ~2 min", "Suç ortağı: hedef geliyor, ~2 dk") : L("Fate agent spotted the recipient", "Tesadüfçü hedefi gördü"); g.sinyalZaman = saat();
+      olay(`${g.id}: ${g.sinyal}`, "sinyal");
+    } else if (g.durum === "hedef_geliyor") {
+      if (zar < 0.05) { gorevKapat(g, "istemedi"); olay(L(`${g.id}: recipient declined. Remaining surprises stopped.`, `${g.id}: hedef istemedi. Kalan sürprizler durdu.`), "dur"); }
+      else if (zar < 0.1) { gorevKapat(g, "gelmedi"); olay(L(`${g.id}: recipient did not come, waiting fee paid`, `${g.id}: hedef gelmedi, bekleme ücreti ödendi`), "dur"); }
+      else { g.durum = "onaylandi"; g.onayTuru = L("simulated proof", "simülasyon kanıtı"); olay(L(`${g.id}: proof checked`, `${g.id}: kanıt kontrol edildi`), "kabul"); }
+    } else if (g.durum === "onaylandi") {
+      gorevKapat(g, "teslim"); olay(L(`${g.id}: delivered`, `${g.id}: teslim edildi`), "kabul");
+    }
+  }
+}
+async function simCekim() {
+  const zengin = Object.values(S.eller).filter((e) => dogrulandi(e) && e.cuzdan >= 10000);
+  if (!zengin.length) return;
+  const el = sec(zengin);
+  const tutar = el.cuzdan;
+  const ai = await aiCekim(el, tutar, true);
+  const onay = ai && !ai._hata ? ai.onay : true;
+  const gerekce = ai && !ai._hata ? ai.gerekce : L("Within the rules.", "Kurallara uygun.");
+  const kayit = { z: saat(), tutar, iban: "TR33 **** 1326", onay, gerekce, kaynak: ai && !ai._hata ? "AI" : L("rule", "kural"), sim: true };
+  el.cekimler = [...(el.cekimler || []), kayit];
+  if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (sim)`, `${el.id} ${el.ad} cüzdandan bankaya (sim)`), null); }
+  olay(L(`${el.id}: withdrawal ${onay ? "approved" : "declined"} (${kayit.kaynak}), ${(tutar / 100).toFixed(2)} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kayit.kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
+}
+setInterval(async () => {
+  if (!AYAR.sim) return;
+  try {
+    simGorevAdimi();
+    const simdiMs = Date.now();
+    const acikSim = Object.values(S.siparisler).filter((x) => x.sim && x.durum === "kabul").length;
+    if (!SIM.aiSurer && acikSim < 4 && simdiMs - SIM.sonSiparis > 25000 + Math.random() * 20000) {
+      SIM.aiSurer = true; SIM.sonSiparis = simdiMs;
+      simSiparis().catch(() => {}).finally(() => { SIM.aiSurer = false; kaydet(); });
+    }
+    if (!SIM.aiSurer && simdiMs - SIM.sonCekim > 90000) {
+      SIM.sonCekim = simdiMs; SIM.aiSurer = true;
+      simCekim().catch(() => {}).finally(() => { SIM.aiSurer = false; kaydet(); });
+    }
+    kaydet();
+  } catch (e) { console.error("sim", e); }
+}, 2000);
 // Eski veride yeni sürprizler ve yeni tesadüfçüler yoksa ekle (siparişleri silmeden)
 (function tohumGuncelle() {
   const ekle = { "Barış": ["odenmis_hesap"], "Selin": ["odenmis_hesap"], "Ahmet Usta": ["odenmis_hesap"], "Ece": ["bulunan_zarf", "parola"], "Can": ["bulunan_zarf", "parola", "tek_dal_cicek"] };
@@ -575,6 +671,7 @@ S = yukle() || tohum();
 })();
 
 const rotalar = [
+  ["POST", /^\/api\/sim$/, (b) => { AYAR.sim = b.acik !== false; olay(L(`Simulation ${AYAR.sim ? "on" : "off"}`, `Simülasyon ${AYAR.sim ? "açık" : "kapalı"}`)); return { sim: AYAR.sim }; }],
   ["POST", /^\/api\/el\/(E\d+)\/basvuru$/, async (b, m) => {
     const el = S.eller[m[1]];
     if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
@@ -614,7 +711,7 @@ const rotalar = [
     const kayit = { z: saat(), tutar, iban: iban.slice(0, 4) + " **** " + iban.slice(-4), onay, gerekce, kaynak };
     el.cekimler = [...(el.cekimler || []), kayit];
     if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (${kayit.iban})`, `${el.id} ${el.ad} cüzdandan bankaya (${kayit.iban})`), null); }
-    olay(L(`${el.id}: payout ${onay ? "approved" : "rejected"} (${kaynak}), ${(tutar / 100).toLocaleString("en-US")} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
+    olay(L(`${el.id}: payout ${onay ? "approved" : "rejected"} (${kaynakEn(kaynak)}), ${(tutar / 100).toLocaleString("en-US")} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
     return { cekim: kayit, cuzdan: el.cuzdan };
   }],
   ["POST", /^\/api\/gorev\/(G\d+)\/kabul$/, (b, m) => {

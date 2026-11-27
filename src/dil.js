@@ -426,7 +426,7 @@ const en = {
   "k.konumsuz": "No location, started without it.",
   "k.dogrulandi": "Location verified.",
   "k.mesafe": "You are {m} m from the spot.",
-  "k.degistir": "Switch Fate agent",
+  "k.degistir": "Switch account",
   "k.gecmis": "Earnings",
   "k.gecmisBos": "No finished tasks yet.",
   "k.gorevlereDon": "Back to tasks",

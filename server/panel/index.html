@@ -168,6 +168,7 @@
   <span id="baglanti" class="baglanti"></span>
   <span class="bosluk"></span>
   <span id="saat" class="saat sayi"></span>
+  <button id="simdugme" class="ikincil kucuk" type="button" style="margin-right:8px">Simulation</button>
   <button id="sifirla" class="ikincil kucuk" type="button">Reset demo</button>
 </header>
 <main>
@@ -253,7 +254,7 @@
     gelmedi: ["Recipient no-show", "kirmizi"],
     iade: ["Refund", "soluk"]
   };
-  var OLAY_TUR = { ret: ["rejected", "kirmizi"], kabul: ["accepted", "yesil"], sinyal: ["signal", "sari"], kart: ["card", ""], dur: ["stopped", "kirmizi"], siparis: ["order", ""] };
+  var OLAY_TUR = { ret: ["rejected", "kirmizi"], kabul: ["accepted", "yesil"], sinyal: ["signal", "sari"], kart: ["card", ""], dur: ["waiting", "sari"], siparis: ["order", ""] };
 
   var TIP_AD = { barista: "barista", kantin: "canteen", "müzisyen": "musician", "çiçekçi": "florist", "kütüphane": "librarian", gezen: "walker" };
   var tipAd = function (t) { return TIP_AD[t] || t || ""; };
@@ -267,7 +268,7 @@
     var s = String(k || "");
     if (!s) return "";
     if (s.indexOf("AI") === 0) return "AI decision";
-    if (s.indexOf("kural") === 0 || s.indexOf("rule") === 0) return "rule";
+    if (s.indexOf("kural") === 0 || s.indexOf("rule") === 0) return "rules";
     if (s.indexOf("yedek") === 0 || s.indexOf("fallback") === 0) return "fallback rules";
     return s;
   };
@@ -342,7 +343,7 @@
       if (!ret && s.toplam) durum += ' <span class="soluk sayi">' + s.ulasti + "/" + s.toplam + " delivered</span>";
       h += "<tbody>";
       h += '<tr class="sip">' +
-        '<td class="no sayi">' + kac(s.id) + "</td>" +
+        '<td class="no sayi">' + kac(s.id) + (s.sim ? ' <span style="font-size:11px;font-weight:700;padding:1px 5px;border:1px solid #757575;color:#545454;border-radius:3px">SIM</span>' : "") + "</td>" +
         '<td class="soluk sayi">' + kac(s.zaman || "") + "</td>" +
         "<td>" + maske(s.hedefMaske) + "</td>" +
         "<td>" + maske(s.gonderen) + "</td>" +
@@ -415,7 +416,7 @@
     oynanmamis: "Not tampered"
   };
   var KONTROL_SONUC = { gecti: ["passed", "yesil"], kaldi: ["failed", "kirmizi"], belirsiz: ["unclear", "sari"] };
-  var kaynakKisa = function (k) { return k === "AI" ? "AI decision" : String(k || ""); };
+  var kaynakKisa = function (k) { var s = String(k || ""); return s === "AI" ? "AI decision" : s.indexOf("kural") === 0 ? "rules" : s.indexOf("yedek") === 0 ? "fallback rules" : s; };
 
   function dokunusCiz(v) {
     var n = Number(v.insanDokunusu || 0);
@@ -430,6 +431,7 @@
     (v.basvurular || []).forEach(function (b) { if (b.kaynak === "AI") m++; });
     (v.cekimler || []).forEach(function (c) { if (c.kaynak === "AI") m++; });
     $("aisay").textContent = "AI decisions: " + m;
+    var sd = $("simdugme"); sd.textContent = v.sim ? "Simulation on" : "Simulation off"; sd.dataset.acik = v.sim ? "1" : "0";
   }
 
   var acikBas = {};
@@ -535,6 +537,10 @@
       .then(yenile);
   });
 
+  $("simdugme").addEventListener("click", function () {
+    var acik = this.dataset.acik !== "1";
+    fetch("/api/sim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acik: acik, operator: true }) }).catch(function () {});
+  });
   $("sifirla").addEventListener("click", function () {
     if (!confirm("Reset the demo? All orders, the ledger and photos are deleted, and the 6 sample Fate agents are reloaded.")) return;
     gonder("/api/sifirla").then(function () { uyar(""); }).catch(function (err) { uyar("Reset failed: " + err.message); }).then(yenile);
