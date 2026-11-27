@@ -39,6 +39,10 @@ const tr = {
   "durum.gelmedi": "Hedef gelmedi",
   "durum.iade": "Durduruldu",
   "durum.ulasti": "{n}/{toplam} ulaştı",
+  "durum.yolda": "Tesadüfçü yolda",
+  "genel.konumaGit": "Konuma git",
+  "k.gidiyorum": "Buna gidiyorum",
+  "k.gidiyorumAlt": "Gönderen yolda olduğunu görür.",
   "durum.takip": "Sipariş takibi",
 
   "iliski.partner": "partner",
@@ -265,6 +269,10 @@ const en = {
   "durum.gelmedi": "Did not show up",
   "durum.iade": "Stopped",
   "durum.ulasti": "{n}/{toplam} delivered",
+  "durum.yolda": "Tesadüf agent on the way",
+  "genel.konumaGit": "Directions",
+  "k.gidiyorum": "I’m heading here",
+  "k.gidiyorumAlt": "The sender sees you are on the way.",
   "durum.takip": "Order status",
 
   "iliski.partner": "partner",

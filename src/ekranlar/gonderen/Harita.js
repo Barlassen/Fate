@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { tl } from "../../api";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { tl, yolTarifiUrl } from "../../api";
 import { B, Btn, Cip, Girdi, R, Y } from "../../ui";
 
 import { Bolum, Uyari } from "./Gorunum";
@@ -47,6 +47,8 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
       dilim,
       ...(sarkili && { sarki: sarkiAdi, ozelSarki: ozel }),
       nokta: nokta.ad,
+      lat: nokta.lat,
+      lng: nokta.lng,
       jestAd: adlar[jest] || jest,
     });
     sec(null);
@@ -131,6 +133,18 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
   );
 }
 
+export function KonumaGit({ lat, lng }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => Linking.openURL(yolTarifiUrl(lat, lng)).catch(() => {})}
+      style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center" }}
+    >
+      <Y style={{ fontWeight: "600", color: R.mavi, fontSize: 14 }}>{t("genel.konumaGit")}</Y>
+    </Pressable>
+  );
+}
+
 export function Sepet({ duraklar, degistir }) {
   function tasi(i, yon) {
     const yeni = [...duraklar];
@@ -155,6 +169,7 @@ export function Sepet({ duraklar, degistir }) {
               {d.ozelSarki ? " (+" + tl(5000) + ")" : ""}
             </Y>
           )}
+          {Number.isFinite(d.lat) && <KonumaGit lat={d.lat} lng={d.lng} />}
           {degistir && (
             <View style={satir}>
               {i > 0 && <Cip title={t("g.yukari")} onPress={() => tasi(i, -1)} />}

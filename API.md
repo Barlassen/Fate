@@ -69,3 +69,10 @@ Veri çekme: `usePoll(() => elGetir(id), 2000, [id])` → `{ veri, hata, yenile 
 
 ## Yönetim paneli — yeni
 - Sahne ekranı uygulamadan çıktı. Ekibin kendi paneli sunucudan servis edilir: `http://<laptop>:3000/panel` (dosyalar `server/panel/`). Veri: `GET /api/sahne`.
+
+## Tesadüfçü doğrulama ve ödeme (AI yönetir, insan onayı yok) — yeni
+- `elKayit(...)` ile açılan hesap `dogrulama.durum = "belge_bekliyor"` başlar. Onaylanmamış tesadüfçü haritada görünmez, teklif almaz, "Buradayım" diyemez (403).
+- `elGetir(id).el.dogrulama` → `{ durum: "belge_bekliyor"|"inceleniyor"|"onaylandi"|"reddedildi"|"eksik", gerekce, kaynak, kontroller: [{ad, sonuc: "gecti"|"kaldi"|"belirsiz", not}], zaman }`
+- `basvuruGonder(elId, { kimlik: base64, sicil: base64, selfie?: base64, riza: true, adSoyad, dogumYili? })` → `POST /api/el/:id/basvuru` → `{ dogrulama }` (AI 10-20 sn). Belgeler diskte AES-256-GCM ile şifreli durur, karar verilince silinir; yalnızca SHA-256 özeti kalır. "reddedildi"/"eksik" ise yeniden yüklenebilir.
+- `cekimYap(elId, { iban, tutar })` (kuruş; boşsa tüm cüzdan) → `POST /api/el/:id/cekim` → `{ cekim: { z, tutar, iban (maskeli), onay, gerekce, kaynak: "AI"|"kural" }, cuzdan }`. IBAN TR + mod-97 kontrolü; AI onaylarsa defterde ÇEKİM satırı (sanki para). `elGetir(id).el.cekimler` son 10 talep.
+- `sahne()` yeni alanlar: `insanDokunusu` (operatörün manuel onay/teslim sayısı), `basvurular[]`, `cekimler[]`, `kasa.cekilen`. Panelden yapılan teslim isteği `{ durum: "teslim", operator: true }` gönderir.

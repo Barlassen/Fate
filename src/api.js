@@ -54,6 +54,10 @@ export const kanitGonder = (gorevId, fotoBase64) => post(`/api/gorev/${gorevId}/
 export const teklifKabul = (gorevId) => post(`/api/gorev/${gorevId}/kabul`);
 export const teklifReddet = (gorevId) => post(`/api/gorev/${gorevId}/reddet`);
 // Tesadüfçü "Buna gidiyorum" der (birden fazla görevde açık olabilir); gönderenin takibinde "Tesadüfçü yolda" görünür.
+// Tesadüfçü doğrulama: kimlik + adli sicil (base64 jpeg), AI karar verir. { kimlik, sicil, selfie?, riza: true, adSoyad, dogumYili? }
+export const basvuruGonder = (elId, b) => post(`/api/el/${elId}/basvuru`, b);
+// Para çekme: AI onaylar. { iban, tutar (kuruş, boşsa tüm cüzdan) }
+export const cekimYap = (elId, b) => post(`/api/el/${elId}/cekim`, b);
 export const gidiyorum = (gorevId, yolda = true) => post(`/api/gorev/${gorevId}/yolda`, { yolda });
 // Telefonun harita uygulamasında yol tarifi (Android/iOS/web).
 export const yolTarifiUrl = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;

@@ -15,6 +15,43 @@ const VERI = path.join(HERE, "veri.json");
 const FOTO_DIR = path.join(HERE, "fotolar");
 fs.mkdirSync(FOTO_DIR, { recursive: true });
 
+// ---------- Belgeler: kimlik ve adli sicil şifreli saklanır (AES-256-GCM), karar sonrası silinir ----------
+const BELGE_DIR = path.join(HERE, "belgeler");
+fs.mkdirSync(BELGE_DIR, { recursive: true });
+const sifreDosya = path.join(HERE, ".sifre");
+if (!fs.existsSync(sifreDosya)) fs.writeFileSync(sifreDosya, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
+const SIFRE = Buffer.from(fs.readFileSync(sifreDosya, "utf8").trim(), "hex");
+function sifrele(buf) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", SIFRE, iv);
+  const enc = Buffer.concat([c.update(buf), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), enc]);
+}
+function coz(buf) {
+  const d = crypto.createDecipheriv("aes-256-gcm", SIFRE, buf.subarray(0, 12));
+  d.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
+}
+function belgeKaydet(b64, tur) {
+  const temiz = String(b64 || "").replace(/^data:[^;]+;base64,/, "");
+  const buf = Buffer.from(temiz, "base64");
+  if (buf.length < 500) return null;
+  const id = crypto.randomBytes(8).toString("hex");
+  fs.writeFileSync(path.join(BELGE_DIR, id + ".enc"), sifrele(buf), { mode: 0o600 });
+  return { id, tur, ozet: crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16), boyut: buf.length };
+}
+function belgeOku(id) { return coz(fs.readFileSync(path.join(BELGE_DIR, id + ".enc"))).toString("base64"); }
+function belgeSil(id) { try { fs.unlinkSync(path.join(BELGE_DIR, id + ".enc")); } catch {} }
+const dogrulandi = (e) => !e.dogrulama || e.dogrulama.durum === "onaylandi";
+function ibanGecerli(iban) {
+  const x = String(iban || "").replace(/\s+/g, "").toUpperCase();
+  if (!/^TR\d{24}$/.test(x)) return false;
+  const d = (x.slice(4) + x.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let k = 0;
+  for (const ch of d) k = (k * 10 + Number(ch)) % 97;
+  return k === 1;
+}
+
 const anahtarDosya = path.join(HERE, ".anahtar");
 const API_KEY = process.env.ANTHROPIC_API_KEY || (fs.existsSync(anahtarDosya) ? fs.readFileSync(anahtarDosya, "utf8").trim() : "");
 const client = API_KEY ? new Anthropic({ apiKey: API_KEY, timeout: 25000, maxRetries: 1 }) : null;
@@ -49,7 +86,7 @@ function tohum() {
   S = bos();
   const el = (ad, tip, nokta, jestler, takvim, ekstra = {}) => {
     const id = yeniId("E");
-    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, ...ekstra };
+    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, dogrulama: { durum: "onaylandi", gerekce: "Demo verisi", kaynak: "demo" }, cekimler: [], ...ekstra };
   };
   // ÖzÜ Çekmeköy kampüsü — örnek noktalar (koordinatlar yaklaşık)
   const kantin = { ad: "Kampüs kantini", lat: 41.0306, lng: 29.2590, x: 0.30, y: 0.55 };
@@ -90,6 +127,7 @@ const suankiDk = () => { const d = new Date(); return d.getHours() * 60 + d.getM
 function noktalar() {
   const m = {};
   for (const e of Object.values(S.eller)) {
+    if (!dogrulandi(e)) continue; // onaylanmamış tesadüfçü müşteriye görünmez
     const k = e.nokta.ad;
     m[k] ||= { ad: k, x: e.nokta.x, y: e.nokta.y, lat: e.nokta.lat, lng: e.nokta.lng, eller: [] };
     m[k].eller.push({ id: e.id, tip: e.tip, jestler: e.jestler, takvim: e.takvim, repertuvar: e.repertuvar, puan: e.puan, burada: e.burada });
@@ -100,7 +138,7 @@ function noktalar() {
 
 function yedekBul(g) {
   const asil = S.eller[g.elId];
-  const aday = Object.values(S.eller).filter((e) => e.id !== g.elId && e.jestler.includes(g.jest) && e.puan >= 2);
+  const aday = Object.values(S.eller).filter((e) => e.id !== g.elId && dogrulandi(e) && e.jestler.includes(g.jest) && e.puan >= 2);
   return (aday.find((e) => e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.tip === "gezen") || aday[0])?.id || null;
 }
 
@@ -160,6 +198,52 @@ Dört şeye bak: (1) doğru nesne, (2) yazı istenene yakın ve ad doğru, (3) k
   return aiCagir(content, schema, "low");
 }
 
+function dogrulamaOzet(e) {
+  const d = e.dogrulama || { durum: "onaylandi" };
+  return { durum: d.durum, gerekce: d.gerekce || "", kaynak: d.kaynak || "", kontroller: d.kontroller || [], zaman: d.zaman || null };
+}
+
+async function aiBasvuru(el, belgeler, beyan) {
+  if (!client) return null;
+  const content = [];
+  for (const b of belgeler) {
+    content.push({ type: "text", text: `Belge: ${b.tur}` });
+    content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: belgeOku(b.id) } });
+  }
+  content.push({ type: "text", text: `Fate (Tesadüf A.Ş.) şirketini yöneten yapay zekâsın; şirkette insan çalışan yok. Bir kişi "tesadüfçü" olmak istiyor: yabancılara kamusal alanda küçük, temassız, olumlu sürprizler yapacak (bardağa not, kart, şarkı, alkış). Güvenlik için başvuruyu belgelerden sen onaylarsın.
+Beyan: ${JSON.stringify(beyan)}
+Kontrol et ve her biri için sonuç ver (gecti / kaldi / belirsiz):
+1. kimlik_okunur: kimlik belgesi (kimlik kartı, ehliyet ya da pasaport) okunur ve gerçek bir belge gibi görünüyor.
+2. ad_eslesiyor: belgedeki ad ve soyad beyanla eşleşiyor.
+3. yas_18: kişi 18 yaşından büyük.
+4. kimlik_gecerli: son geçerlilik tarihi geçmemiş (tarih yoksa belirsiz).
+5. sicil_temiz: adli sicil kaydı belgesi "kaydı yoktur" / "no record" diyor ve aynı kişiye ait.
+6. sicil_guncel: adli sicil belgesi son 6 ay içinde alınmış (bugün ${new Date().toISOString().slice(0, 10)}).
+7. oynanmamis: belgelerde düzenleme, kırpma ya da başka birinin belgesini kullanma izi yok.
+Karar: hepsi "gecti" ise onaylandi; herhangi biri "kaldi" ise reddedildi; okunamayan ya da eksik belge varsa eksik.
+"gerekce" tek kısa cümle, başvurana gösterilecek; kişisel numara, adres ya da belge içeriği yazma. Kontrol notlarında da kimlik numarası, adres, doğum tarihi gibi bilgileri tekrarlama.` });
+  const schema = {
+    type: "object", additionalProperties: false, required: ["karar", "gerekce", "kontroller"],
+    properties: {
+      karar: { type: "string", enum: ["onaylandi", "reddedildi", "eksik"] },
+      gerekce: { type: "string" },
+      kontroller: { type: "array", items: { type: "object", additionalProperties: false, required: ["ad", "sonuc", "not"], properties: { ad: { type: "string" }, sonuc: { type: "string", enum: ["gecti", "kaldi", "belirsiz"] }, not: { type: "string" } } } },
+    },
+  };
+  return aiCagir(content, schema, "medium");
+}
+
+async function aiCekim(el, tutar, ibanOk) {
+  if (!client) return null;
+  const ozet = {
+    cuzdan_tl: el.cuzdan / 100, talep_tl: tutar / 100, iban_gecerli: ibanOk, puan: el.puan,
+    teslim_sayisi: Object.values(S.gorevler).filter((g) => g.elId === el.id && g.durum === "teslim").length,
+    onceki_cekimler: (el.cekimler || []).length, hesap_onayli: dogrulandi(el),
+  };
+  const schema = { type: "object", additionalProperties: false, required: ["onay", "gerekce"], properties: { onay: { type: "boolean" }, gerekce: { type: "string" } } };
+  return aiCagir([{ type: "text", text: `Fate şirketinin parasını yöneten yapay zekâsın; insan onayı yok. Bir tesadüfçü cüzdanındaki kazancı banka hesabına çekmek istiyor. Kurallar: talep cüzdanı aşamaz, IBAN geçerli olmalı, hesap onaylı olmalı, hiç teslimi olmayan hesaptan çekim yapılmaz; şüpheli bir şey yoksa onayla. Tek kısa cümle gerekçe yaz.\n${JSON.stringify(ozet)}` }], schema, "low");
+}
+
 async function aiCagir(content, schema, effort) {
   try {
     const r = await client.beta.messages.create({
@@ -211,7 +295,7 @@ async function siparisVer(b) {
   // Doğrulama id/fotoğraf harcanmadan önce
   const duraklar = Array.isArray(b.duraklar) ? b.duraklar.filter(Boolean).slice(0, 8) : [];
   if (!String(b.gonderen || "").trim() || !String(b.hedefAd || "").trim() || !duraklar.length) return { hata: "Gönderen adı, hedefin adı ve en az bir durak gerekli." };
-  const yokEl = duraklar.find((d) => !S.eller[d.elId]);
+  const yokEl = duraklar.find((d) => !S.eller[d.elId] || !dogrulandi(S.eller[d.elId]));
   if (yokEl) return { hata: `Durak için tesadüfçü bulunamadı: ${yokEl.elId || "?"}` };
   const id = yeniId("S");
   const fotoId = fotoKaydet(b.foto);
@@ -276,7 +360,7 @@ async function siparisVer(b) {
 // ---- Teklif (Uber mantığı): görev önce ele teklif edilir; kabul etmezse sıradaki ele geçer ----
 function teklifDevret(g, neden) {
   const sip = S.siparisler[g.siparisId];
-  const aday = Object.values(S.eller).filter((e) => !g.denenen.includes(e.id) && e.jestler.includes(g.jest) && e.puan >= 2);
+  const aday = Object.values(S.eller).filter((e) => !g.denenen.includes(e.id) && dogrulandi(e) && e.jestler.includes(g.jest) && e.puan >= 2);
   const asil = S.eller[g.elId];
   const sonraki = aday.find((e) => e.burada && e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.burada) || aday[0];
   if (!sonraki) {
@@ -334,7 +418,7 @@ function gorevKapat(g, durum) {
 function kasa() {
   const t = (tur) => S.defter.filter((d) => d.tur === tur).reduce((a, d) => a + d.tutar, 0);
   const giren = t("SİPARİŞ"), ellere = -(t("EL") + t("BEKLEME")), komisyon = -t("KOMİSYON"), iade = -t("İADE"), sirket = t("ŞİRKET");
-  return { giren, ellere, komisyon, iade, sirket, sirketNet: sirket - komisyon, emanette: giren - ellere - iade - sirket };
+  return { giren, ellere, komisyon, iade, sirket, sirketNet: sirket - komisyon, emanette: giren - ellere - iade - sirket, cekilen: -t("ÇEKİM") };
 }
 
 // Ele görünen görev: gönderen, telefon, soyad YOK.
@@ -355,6 +439,9 @@ function eleGorev(g) {
 
 function sahneOzet() {
   return {
+    insanDokunusu: S.insanDokunusu || 0,
+    basvurular: Object.values(S.eller).filter((e) => e.dogrulama && e.dogrulama.kaynak !== "demo").map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, nokta: e.nokta.ad, ...dogrulamaOzet(e) })).reverse(),
+    cekimler: Object.values(S.eller).flatMap((e) => (e.cekimler || []).map((c) => ({ ...c, elId: e.id, elAd: e.ad }))).slice(-10).reverse(),
     kasa: kasa(), olaylar: S.olaylar.slice(0, 25),
     siparisler: Object.values(S.siparisler).reverse().slice(0, 6).map((s) => ({
       id: s.id, hedefMaske: s.kartAcildi ? s.hedefAd : "████", gonderen: s.kartAcildi ? s.gonderen : "████", durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, kart: s.kartAcildi ? s.kart : null,
@@ -383,6 +470,48 @@ function govde(req) {
 S = yukle() || tohum();
 
 const rotalar = [
+  ["POST", /^\/api\/el\/(E\d+)\/basvuru$/, async (b, m) => {
+    const el = S.eller[m[1]];
+    if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
+    if (dogrulandi(el) && el.dogrulama) return [400, { hata: "Hesabın zaten onaylı" }];
+    if (el.dogrulama?.durum === "inceleniyor") return [409, { hata: "Başvurun inceleniyor" }];
+    if (!b.riza) return [400, { hata: "Belgelerinin işlenmesine onay vermelisin" }];
+    if (!b.kimlik || !b.sicil) return [400, { hata: "Kimlik ve adli sicil belgesi gerekli" }];
+    const belgeler = [belgeKaydet(b.kimlik, "kimlik"), belgeKaydet(b.sicil, "adli sicil kaydı"), b.selfie ? belgeKaydet(b.selfie, "yüz fotoğrafı") : null].filter(Boolean);
+    if (belgeler.length < 2) { belgeler.forEach((x) => belgeSil(x.id)); return [400, { hata: "Belge okunamadı, tekrar çek" }]; }
+    const beyan = { ad_soyad: String(b.adSoyad || el.ad).slice(0, 60), dogum_yili: b.dogumYili || null };
+    el.dogrulama = { durum: "inceleniyor", zaman: saat(), belgeler: belgeler.map((x) => ({ tur: x.tur, ozet: x.ozet })) };
+    olay(`${el.id}: ${el.ad} belgelerini yükledi (şifreli). AI inceliyor.`, "siparis");
+    kaydet();
+    const ai = await aiBasvuru(el, belgeler, beyan);
+    belgeler.forEach((x) => belgeSil(x.id)); // karar sonrası belgeler silinir, yalnızca özet (hash) kalır
+    if (!ai || ai._hata) {
+      el.dogrulama = { ...el.dogrulama, durum: "inceleniyor", gerekce: "AI şu an yanıt vermiyor; başvurun sırada.", kaynak: ai?._hata ? `AI hata: ${ai._hata}` : "AI kapalı" };
+      olay(`${el.id}: başvuru sırada (${el.dogrulama.kaynak}). İnsan onayı yok, AI bekleniyor.`, "dur");
+      return { dogrulama: dogrulamaOzet(el) };
+    }
+    el.dogrulama = { durum: ai.karar, gerekce: ai.gerekce, kontroller: ai.kontroller, kaynak: "AI", zaman: saat(), belgeler: el.dogrulama.belgeler };
+    olay(`${el.id}: ${el.ad} ${ai.karar === "onaylandi" ? "onaylandı, artık tesadüfçü" : ai.karar === "eksik" ? "belge eksik, tekrar yüklemeli" : "reddedildi"} (AI). ${ai.gerekce}`, ai.karar === "onaylandi" ? "kabul" : "ret");
+    return { dogrulama: dogrulamaOzet(el) };
+  }],
+  ["POST", /^\/api\/el\/(E\d+)\/cekim$/, async (b, m) => {
+    const el = S.eller[m[1]];
+    if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
+    const tutar = Math.round(Number(b.tutar || el.cuzdan));
+    const ibanOk = ibanGecerli(b.iban);
+    if (!ibanOk) return [400, { hata: "IBAN geçersiz" }];
+    if (!(tutar > 0) || tutar > el.cuzdan) return [400, { hata: "Tutar cüzdanı aşıyor" }];
+    const ai = await aiCekim(el, tutar, ibanOk);
+    let onay, gerekce, kaynak;
+    if (ai && !ai._hata) { onay = ai.onay; gerekce = ai.gerekce; kaynak = "AI"; }
+    else { const teslim = Object.values(S.gorevler).some((g) => g.elId === el.id && g.durum === "teslim"); onay = dogrulandi(el) && teslim; gerekce = onay ? "Kurallara uygun." : "Henüz teslim edilmiş görev yok."; kaynak = "kural"; }
+    const iban = String(b.iban).replace(/\s+/g, "").toUpperCase();
+    const kayit = { z: saat(), tutar, iban: iban.slice(0, 4) + " **** " + iban.slice(-4), onay, gerekce, kaynak };
+    el.cekimler = [...(el.cekimler || []), kayit];
+    if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, `${el.id} ${el.ad} cüzdandan bankaya (${kayit.iban})`, null); }
+    olay(`${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`, onay ? "kabul" : "ret");
+    return { cekim: kayit, cuzdan: el.cuzdan };
+  }],
   ["POST", /^\/api\/gorev\/(G\d+)\/kabul$/, (b, m) => {
     const g = S.gorevler[m[1]];
     if (!g) return [404, { hata: "Görev yok" }];
@@ -421,19 +550,20 @@ const rotalar = [
       while (Object.values(S.eller).some((e) => e.nokta.ad === ad1 && mesafeM(e.nokta, n) > 150)) ad1 = `${ad0} ${k++}`;
       n.ad = ad1;
     }
-    S.eller[id] = { id, ad: String(b.ad || "Tesadüfçü").slice(0, 30), tip: b.tip || "gezen", nokta: { ad: n.ad || "Hackathon salonu", lat: n.lat ?? 41.0309, lng: n.lng ?? 29.2596, x: n.x ?? Math.random() * 0.8 + 0.1, y: n.y ?? Math.random() * 0.8 + 0.1 }, jestler: b.jestler?.length ? b.jestler : ["iltifat_karti", "alkis"], takvim: b.takvim || "", repertuvar: b.repertuvar || [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false };
-    olay(`Yeni tesadüfçü kaydoldu: ${S.eller[id].ad} (${S.eller[id].tip}, ${S.eller[id].nokta.ad})`);
+    S.eller[id] = { id, ad: String(b.ad || "Tesadüfçü").slice(0, 30), tip: b.tip || "gezen", nokta: { ad: n.ad || "Hackathon salonu", lat: n.lat ?? 41.0309, lng: n.lng ?? 29.2596, x: n.x ?? Math.random() * 0.8 + 0.1, y: n.y ?? Math.random() * 0.8 + 0.1 }, jestler: b.jestler?.length ? b.jestler : ["iltifat_karti", "alkis"], takvim: b.takvim || "", repertuvar: b.repertuvar || [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false , dogrulama: { durum: "belge_bekliyor" }, cekimler: [] };
+    olay(`Yeni tesadüfçü başvurusu: ${S.eller[id].ad} (${S.eller[id].tip}, ${S.eller[id].nokta.ad}). Kimlik ve adli sicil bekleniyor.`);
     return { el: S.eller[id] };
   }],
   ["GET", /^\/api\/el\/(E\d+)$/, (b, m) => {
     const el = S.eller[m[1]];
     if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
     const gorevler = Object.values(S.gorevler).filter((g) => g.elId === el.id || (g.yedekElId === el.id && g.devredildi)).map(eleGorev).reverse();
-    return { el: { id: el.id, ad: el.ad, tip: el.tip, nokta: el.nokta.ad, burada: el.burada, konumDogrulandi: el.konumDogrulandi, cuzdan: el.cuzdan, puan: el.puan, takvim: el.takvim, jestler: el.jestler, repertuvar: el.repertuvar }, gorevler };
+    return { el: { id: el.id, ad: el.ad, tip: el.tip, dogrulama: dogrulamaOzet(el), cekimler: (el.cekimler || []).slice(-10).reverse(), lat: el.nokta.lat, lng: el.nokta.lng, nokta: el.nokta.ad, burada: el.burada, konumDogrulandi: el.konumDogrulandi, cuzdan: el.cuzdan, puan: el.puan, takvim: el.takvim, jestler: el.jestler, repertuvar: el.repertuvar }, gorevler };
   }],
   ["POST", /^\/api\/el\/(E\d+)\/burada$/, (b, m) => {
     const el = S.eller[m[1]];
     if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
+    if (!dogrulandi(el) && b.burada !== false) return [403, { hata: "Hesabın henüz onaylanmadı. Önce kimlik ve adli sicil belgeni yükle." }];
     el.burada = b.burada !== false;
     // Konum her "Buradayım"da yeniden doğrulanır; konumsuz ya da ayrılınca eski doğrulama kalmaz
     if (el.burada && b.lat != null && el.nokta.lat != null) { el.mesafe = Math.round(mesafeM({ lat: Number(b.lat), lng: Number(b.lng) }, el.nokta)); el.konumDogrulandi = el.mesafe < 200; }
@@ -496,8 +626,9 @@ const rotalar = [
     const d = b.durum;
     if (d === "hedef_geldi") { g.durum = "hedef_geliyor"; g.sinyal = "Tesadüfçü hedefi gördü"; g.sinyalZaman = saat(); olay(`${g.id}: tesadüfçü hedefi tanıdı (doğal tanıma)`, "sinyal"); }
     else if (d === "yaptim") { g.durum = "onaylandi"; g.onayTuru = "tanık onayı (operatör)"; olay(`${g.id}: tesadüfçü yaptım dedi, tanık onayı`); }
-    else if (d === "elle_onay") { g.durum = "onaylandi"; g.onayTuru = "manuel onay (operatör)"; olay(`${g.id}: operatör manuel onayladı`); }
+    else if (d === "elle_onay") { S.insanDokunusu = (S.insanDokunusu || 0) + 1; g.durum = "onaylandi"; g.onayTuru = "manuel onay (operatör)"; olay(`${g.id}: operatör manuel onayladı`); }
     else if (["teslim", "istemedi", "gelmedi"].includes(d)) {
+      if (b.operator) S.insanDokunusu = (S.insanDokunusu || 0) + 1;
       gorevKapat(g, d);
       olay(`${g.id}: ${{ teslim: "teslim edildi", istemedi: "hedef istemedi", gelmedi: "hedef gelmedi, bekleme ücreti" }[d]}`, d === "teslim" ? "kabul" : "dur");
       // Zincir: sonraki durağın eline "çıktı, sana geliyor"

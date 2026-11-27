@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
-import { fotoUrl, gorevDurum, kanitGonder, tl, teklifKabul, teklifReddet } from "../../api";
+import { ActivityIndicator, Image, Linking, StyleSheet, Switch, View } from "react-native";
+import { fotoUrl, gidiyorum, gorevDurum, kanitGonder, tl, teklifKabul, teklifReddet, yolTarifiUrl } from "../../api";
 import { B, Bant, Btn, Kart, R, Y, fotoCek, titret } from "../../ui";
 import { kapali, durumAdi, sinyalMetni, useIslem, IslemHatasi, Onay } from "./ortak";
 import { t } from "../../dil";
@@ -40,7 +40,7 @@ function Tanima({ g }) {
   );
 }
 
-export default function Gorev({ g, yenile, basla, basliyor }) {
+export default function Gorev({ g, yenile, basla, basliyor, yoldaDegisti }) {
   const bitti = kapali(g.durum);
   const { hata, mesgul, calistir } = useIslem();
   const [onay, setOnay] = useState("");
@@ -147,6 +147,34 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
       {!!g.yazi && <B style={{ fontSize: 30 }}>{g.yazi.replace(/^[“"«]|[”"»]$/g, "")}</B>}
       {!!g.sarki && <B>{g.sarki}</B>}
       <Y soluk>{t("k.ucret", { ucret: tl(g.ucret) })}</Y>
+      {!["onaylandi", "elle_onay_bekliyor", "kanit_inceleniyor"].includes(g.durum) && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
+          <View style={{ flex: 1 }}>
+            <B style={{ fontSize: 17 }}>{t("k.gidiyorum")}</B>
+            <Y soluk>{t("k.gidiyorumAlt")}</Y>
+          </View>
+          <Switch
+            accessibilityLabel={t("k.gidiyorum")}
+            value={!!g.yolda}
+            disabled={!!mesgul}
+            trackColor={{ true: R.yesil, false: "#545454" }}
+            onValueChange={(v) =>
+              calistir("yolda", async () => {
+                await gidiyorum(g.id, v);
+                if (v && yoldaDegisti) yoldaDegisti();
+                await yenile();
+              })
+            }
+          />
+        </View>
+      )}
+      {Number.isFinite(g.lat) && Number.isFinite(g.lng) && (
+        <Btn
+          title={t("genel.konumaGit")}
+          tur="acik"
+          onPress={() => Linking.openURL(yolTarifiUrl(g.lat, g.lng)).catch(() => {})}
+        />
+      )}
       <Tanima g={g} />
       {g.tanimaKilitli && basla && <Btn title={t("k.basla")} onPress={basla} yukleniyor={basliyor} />}
       <B>{inceleniyor ? t("k.aiBakiyor") : durumAdi[g.durum]}</B>

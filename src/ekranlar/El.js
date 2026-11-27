@@ -24,11 +24,17 @@ function Panel({ id, cik }) {
   const { veri, hata, yenile } = usePoll(() => elGetir(id), 2000, [id]);
   const islem = useIslem();
   const [sonuc, setSonuc] = useState("");
+  const [ben, setBen] = useState(null);
+  const konumuTazele = async () => {
+    const k = await konumAl();
+    if (k) setBen(k);
+  };
   const el = veri?.el;
   function yoklama() {
     islem.calistir("yoklama", async () => {
       const burada = !el.burada;
       const konum = burada ? await konumAl() : null;
+      if (konum) setBen(konum);
       const yanit = await buradayim(id, konum, burada);
       setSonuc(
         !burada
@@ -53,6 +59,13 @@ function Panel({ id, cik }) {
     if (offerIds) showHistory(false);
   }, [offerIds]);
   const current = active.find((g) => g.durum !== "teklif");
+  const benimNokta = places?.noktalar.find((n) => n.ad === el?.nokta);
+  const yoldakiler = active.filter((g) => g.yolda && Number.isFinite(g.lat) && Number.isFinite(g.lng));
+  const baslangicNoktasi = ben || (benimNokta && { lat: benimNokta.lat, lng: benimNokta.lng });
+  const rota =
+    yoldakiler.length && baslangicNoktasi
+      ? [baslangicNoktasi, ...yoldakiler.map((g) => ({ lat: g.lat, lng: g.lng }))]
+      : undefined;
   const tasks = offers.length ? offers : active;
   const instruction =
     current && !offers.length && !historical
@@ -96,7 +109,13 @@ function Panel({ id, cik }) {
     </>
   );
   return (
-    <Map points={places?.noktalar.filter((n) => n.ad === el?.nokta)} selected={el?.nokta} overlay={overlay}>
+    <Map
+      points={places?.noktalar.filter((n) => n.ad === el?.nokta)}
+      selected={el?.nokta}
+      overlay={overlay}
+      ben={ben}
+      rota={rota}
+    >
       <Ekran>
         <IslemHatasi hata={hata || islem.hata} />
         {!el && !hata && <ActivityIndicator />}
@@ -119,6 +138,7 @@ function Panel({ id, cik }) {
                   yenile={yenile}
                   basla={!el.burada ? yoklama : null}
                   basliyor={!!islem.mesgul}
+                  yoldaDegisti={konumuTazele}
                 />
               ))}
               {!tasks.length && (

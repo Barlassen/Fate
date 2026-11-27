@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ortakGetir, ortakSinyal, siparisDurum, usePoll } from "../../api";
+import { ortakSinyal, siparisDurum, usePoll } from "../../api";
 import { B, Btn, Ekran, Y, R } from "../../ui";
 import { durumAdi, kapali, IslemHatasi, Onay, useIslem } from "../el/ortak";
 import { t } from "../../dil";
@@ -57,21 +57,26 @@ function Kucuk({ metin, onPress, disabled }) {
   );
 }
 
-export default function Takip({ id, yeni }) {
+const yoldaMi = (g) => g.yolda && ["atandi", "el_burada"].includes(g.durum);
+const gorunenDurum = (g) => (yoldaMi(g) ? t("durum.yolda") : durumAdi[g.durum]);
+
+export default function Takip({ id, yeni, rotaYaz }) {
   const { veri, hata, yenile } = usePoll(() => siparisDurum(id), 2000, [id]);
-  const kod = veri?.siparis?.ortakKod;
-  const { veri: ortak, yenile: ortakYenile } = usePoll(() => (kod ? ortakGetir(kod) : null), 4000, [kod]);
-  const uzatilan = new Set((ortak?.siparis?.gorevler || []).filter((x) => x.uzatildi).map((x) => x.id));
-  const hepsiniYenile = async () => {
-    await Promise.all([yenile(), ortakYenile()]);
-  };
+  const rota = (veri?.siparis?.gorevler || [])
+    .filter((g) => Number.isFinite(g.lat) && Number.isFinite(g.lng))
+    .map((g) => ({ lat: g.lat, lng: g.lng, ad: g.nokta }));
+  const rotaAnahtar = JSON.stringify(rota);
+  useEffect(() => {
+    if (rotaYaz) rotaYaz(JSON.parse(rotaAnahtar));
+  }, [rotaAnahtar]);
+  const hepsiniYenile = yenile;
   const s = veri?.siparis,
     current = s?.gorevler.find((g) => !kapali(g.durum));
   const title =
     s?.ulasti || s?.durum === "bitti"
       ? t("durum.ulasti", { n: s.ulasti, toplam: s.toplam })
       : current
-        ? durumAdi[current.durum]
+        ? gorunenDurum(current)
         : t("durum.takip");
   return (
     <Ekran baslik={title} alt={s?.hedefAd}>
@@ -106,10 +111,10 @@ export default function Takip({ id, yeni }) {
             <Y>{g.nokta}</Y>
             <Y soluk>{g.dilim}</Y>
             <Y style={{ fontWeight: "600", color: g.durum === "teslim" ? R.yesil : kapali(g.durum) ? R.kirmizi : "black" }}>
-              {durumAdi[g.durum]}
+              {gorunenDurum(g)}
             </Y>
             {!!s.ortakKod && !kapali(g.durum) && (
-              <Sinyaller kod={s.ortakKod} g={g} uzatildi={uzatilan.has(g.id)} yenile={hepsiniYenile} />
+              <Sinyaller kod={s.ortakKod} g={g} uzatildi={!!g.uzatildi} yenile={hepsiniYenile} />
             )}
           </View>
         </View>

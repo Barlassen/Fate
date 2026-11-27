@@ -105,11 +105,11 @@ function Inceleme() {
     return () => hareket.stop();
   }, [ilerleme]);
   return (
-    <Ekran baslik={t("g.inceleniyor")} alt={t("g.incelemeAlt")}>
+    <Ekran baslik={t("g.inceleniyor")}>
       <View
         accessibilityRole="progressbar"
         onLayout={(e) => olc(e.nativeEvent.layout.width)}
-        style={{ height: 3, marginVertical: 12, overflow: "hidden", backgroundColor: R.cizgi }}
+        style={{ height: 3, marginTop: 4, overflow: "hidden", backgroundColor: R.cizgi }}
       >
         <Animated.View
           style={{
@@ -127,6 +127,7 @@ function Inceleme() {
           }}
         />
       </View>
+      <Y soluk>{t("g.incelemeAlt")}</Y>
     </Ekran>
   );
 }
@@ -139,15 +140,23 @@ function Sihirbaz({ yeni, siparisId }) {
     <Map
       points={
         sonuc?.durum === "kabul"
-          ? yerler?.noktalar.filter((n) => (sonuc.noktalar || duraklar.map((d) => d.nokta)).includes(n.ad))
+          ? yerler?.noktalar.filter((n) =>
+              (takipRota.length ? takipRota.map((r) => r.ad) : sonuc.noktalar || duraklar.map((d) => d.nokta)).includes(n.ad),
+            )
           : yerler?.noktalar
       }
       selected={nokta}
       onSelect={adim === 1 ? secNokta : undefined}
+      rota={
+        sonuc?.durum === "kabul"
+          ? takipRota
+          : duraklar.filter((d) => Number.isFinite(d.lat)).map(({ lat, lng }) => ({ lat, lng }))
+      }
     >
       {children}
     </Map>
   );
+  const [takipRota, takipRotaYaz] = useState([]);
   const [form, formYaz] = useState(bos);
   const [tanima, tanimaYaz] = useState({ saat: "", kiyafet: "", aliskanlik: "", not: "" });
   const [duraklar, sepetYaz] = useState([]);
@@ -198,7 +207,7 @@ function Sihirbaz({ yeni, siparisId }) {
         hedefAd: form.hedefAd.trim(),
         tanima,
         ...(onay && foto && { foto: foto.base64 }),
-        duraklar: duraklar.map(({ nokta, jestAd, ...d }) => d),
+        duraklar: duraklar.map(({ nokta, jestAd, lat, lng, ...d }) => d),
       });
       if (!siparis?.id || !["kabul", "reddedildi"].includes(siparis.durum))
         throw Error(t("g.hYanit"));
@@ -231,7 +240,7 @@ function Sihirbaz({ yeni, siparisId }) {
         />
       </Ekran>,
     );
-  if (sonuc) return map(<Takip id={sonuc.id} yeni={yeni} />);
+  if (sonuc) return map(<Takip id={sonuc.id} yeni={yeni} rotaYaz={takipRotaYaz} />);
   return map(
     <Ekran
       key={adim}
