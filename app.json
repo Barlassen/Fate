@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "tesaduf-app",
-    "slug": "tesaduf-app",
+    "name": "Tesadüf",
+    "slug": "tesaduf",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,15 +10,43 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.tesaduf.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
+      "name": "Tesadüf A.Ş.",
+      "shortName": "Tesadüf",
+      "lang": "tr",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Konumun yalnızca noktada olduğunu doğrulamak için kullanılır.",
+          "locationAlwaysAndWhenInUsePermission": "Konumun yalnızca noktada olduğunu doğrulamak için kullanılır.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Kamera yalnızca kanıt fotoğrafı çekmek için kullanılır.",
+          "photosPermission": "Galeri yalnızca tanıma fotoğrafı seçmek için kullanılır.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

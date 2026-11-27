@@ -1,0 +1,17 @@
+{
+  "name": "tesaduf-sunucu",
+  "version": "1.0.0",
+  "description": "Tesadüf A.Ş. demo sunucusu (port 3000)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "bash test.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}
