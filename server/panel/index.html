@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fate Operasyon</title>
+<title>Fate Operations</title>
 <style>
   :root {
     --zemin: #FFFFFF;
@@ -168,7 +168,7 @@
   <span id="baglanti" class="baglanti"></span>
   <span class="bosluk"></span>
   <span id="saat" class="saat sayi"></span>
-  <button id="sifirla" class="ikincil kucuk" type="button">Demoyu sıfırla</button>
+  <button id="sifirla" class="ikincil kucuk" type="button">Reset demo</button>
 </header>
 <main>
   <div id="uyari"></div>
@@ -176,32 +176,32 @@
   <div id="kart"></div>
   <div class="izgara">
     <section>
-      <h2>Siparişler <span id="sipSay" class="not"></span></h2>
-      <div class="tablo-kap" id="siparisler"><div class="bos">Yükleniyor.</div></div>
+      <h2>Orders <span id="sipSay" class="not"></span></h2>
+      <div class="tablo-kap" id="siparisler"><div class="bos">Loading.</div></div>
     </section>
     <section>
-      <h2>Olaylar <span class="not">son 25</span></h2>
+      <h2>Events <span class="not">last 25</span></h2>
       <div id="olaylar"></div>
     </section>
   </div>
   <div class="alt">
     <section>
-      <h2>Tesadüfçüler</h2>
+      <h2>Tesadüf agents</h2>
       <div class="tablo-kap" id="eller"></div>
     </section>
     <section>
-      <h2>Defter <span class="not">son 15 satır</span></h2>
+      <h2>Ledger <span class="not">last 15 rows</span></h2>
       <div class="tablo-kap" id="defter"></div>
     </section>
   </div>
   <div class="alt alt-iki">
     <section>
-      <h2>Tesadüfçü başvuruları <span id="basSay" class="not"></span></h2>
+      <h2>Tesadüf agent applications <span id="basSay" class="not"></span></h2>
       <div class="tablo-kap" id="basvurular"></div>
-      <div class="dipnot">Belgeler şifreli saklanır, AI karar verince silinir. Panel belgeleri göremez.</div>
+      <div class="dipnot">Documents are stored encrypted and deleted once the AI decides. The panel cannot see them.</div>
     </section>
     <section>
-      <h2>Para çekme <span class="not">son 10</span></h2>
+      <h2>Withdrawals <span class="not">last 10</span></h2>
       <div class="tablo-kap" id="cekimler"></div>
     </section>
   </div>
@@ -217,7 +217,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   };
-  var tlBicim = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var tlBicim = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var tl = function (k) {
     var n = Number(k || 0) / 100;
     return (n < 0 ? "−" : "") + tlBicim.format(Math.abs(n)) + " TL";
@@ -234,26 +234,31 @@
   };
 
   var SIP_DURUM = {
-    inceleniyor: ["AI inceliyor", "sari"],
-    kabul: ["Yürüyor", ""],
-    reddedildi: ["Reddedildi", "kirmizi"],
-    bitti: ["Bitti", "yesil"]
+    inceleniyor: ["AI reviewing", "sari"],
+    kabul: ["In progress", ""],
+    reddedildi: ["Rejected", "kirmizi"],
+    bitti: ["Done", "yesil"]
   };
   var GOREV_DURUM = {
-    teklif: ["Teklif", "sari"],
-    atandi: ["Atandı", ""],
-    el_burada: ["Tesadüfçü burada", ""],
-    hedef_geliyor: ["Hedef geliyor", "sari"],
-    kanit_inceleniyor: ["Kanıt inceleniyor", "soluk"],
-    elle_onay_bekliyor: ["Manuel onay bekliyor", "sari"],
-    onaylandi: ["Onaylandı", ""],
-    kanit_ret: ["Kanıt reddedildi", "kirmizi"],
-    teslim: ["Teslim", "yesil"],
-    istemedi: ["Hedef istemedi", "kirmizi"],
-    gelmedi: ["Hedef gelmedi", "kirmizi"],
-    iade: ["İade", "soluk"]
+    teklif: ["Offer", "sari"],
+    atandi: ["Assigned", ""],
+    el_burada: ["Agent on site", ""],
+    hedef_geliyor: ["Recipient coming", "sari"],
+    kanit_inceleniyor: ["Checking proof", "soluk"],
+    elle_onay_bekliyor: ["Awaiting manual approval", "sari"],
+    onaylandi: ["Approved", ""],
+    kanit_ret: ["Proof rejected", "kirmizi"],
+    teslim: ["Delivered", "yesil"],
+    istemedi: ["Recipient declined", "kirmizi"],
+    gelmedi: ["Recipient no-show", "kirmizi"],
+    iade: ["Refund", "soluk"]
   };
-  var OLAY_TUR = { ret: ["ret", "kirmizi"], kabul: ["kabul", "yesil"], sinyal: ["sinyal", "sari"], kart: ["kart", ""], dur: ["durdu", "kirmizi"], siparis: ["sipariş", ""] };
+  var OLAY_TUR = { ret: ["rejected", "kirmizi"], kabul: ["accepted", "yesil"], sinyal: ["signal", "sari"], kart: ["card", ""], dur: ["stopped", "kirmizi"], siparis: ["order", ""] };
+
+  var TIP_AD = { barista: "barista", kantin: "canteen", "müzisyen": "musician", "çiçekçi": "florist", "kütüphane": "librarian", gezen: "walker" };
+  var tipAd = function (t) { return TIP_AD[t] || t || ""; };
+  var ONAY_AD = { "AI onayı": "AI approval", "tanık onayı (operatör)": "witness approval (operator)", "manuel onay (operatör)": "manual approval (operator)" };
+  var DEFTER_TUR = { RET: "REJECTED", "SİPARİŞ": "ORDER", "İADE": "REFUND", EL: "AGENT", "ŞİRKET": "COMPANY", "KOMİSYON": "FEE", BEKLEME: "HOLD", "ÇEKİM": "WITHDRAWAL" };
 
   var etiket = function (cift) {
     return '<span class="etiket ' + (cift[1] || "") + '">' + kac(cift[0]) + "</span>";
@@ -261,49 +266,49 @@
   var kaynakAd = function (k) {
     var s = String(k || "");
     if (!s) return "";
-    if (s.indexOf("AI") === 0) return "AI kararı";
-    if (s.indexOf("kural") === 0) return "kural";
-    if (s.indexOf("yedek") === 0) return "yedek kurallar";
+    if (s.indexOf("AI") === 0) return "AI decision";
+    if (s.indexOf("kural") === 0 || s.indexOf("rule") === 0) return "rule";
+    if (s.indexOf("yedek") === 0 || s.indexOf("fallback") === 0) return "fallback rules";
     return s;
   };
 
   function kasaCiz(k) {
     var kalem = [
-      ["Giren", k.giren, ""],
-      ["Tesadüfçülere ödenen", k.ellere, ""],
-      ["Komisyon", k.komisyon, ""],
-      ["İade", k.iade, ""],
-      ["Emanette", k.emanette, ""],
-      ["Bankaya çekilen", k.cekilen, ""],
-      ["Şirkete kalan (net)", k.sirketNet, "net"]
+      ["Revenue in", k.giren, ""],
+      ["Paid to Tesadüf agents", k.ellere, ""],
+      ["Fees", k.komisyon, ""],
+      ["Refunds", k.iade, ""],
+      ["In escrow", k.emanette, ""],
+      ["Withdrawn to bank", k.cekilen, ""],
+      ["Kept by company (net)", k.sirketNet, "net"]
     ];
     $("kasa").innerHTML =
       '<div class="kasa">' + kalem.map(function (x) {
         return '<div class="' + x[2] + '"><div class="ad">' + x[0] + '</div><div class="deger sayi">' + tl(x[1]) + "</div></div>";
       }).join("") + "</div>" +
-      '<div class="dipnot">Vergi öncesi, sanki para.</div>';
+      '<div class="dipnot">Before tax, play money.</div>';
   }
 
   function kartCiz(siparisler) {
     var s = siparisler.filter(function (x) { return x.kart; })[0];
     $("kart").innerHTML = s
-      ? '<div class="kart"><div class="no">' + kac(s.id) + " kart açıldı, " + kac(s.hedefMaske) + " için</div>" +
-        '<div class="metin">' + kac(s.kart) + '</div><div class="soru">Sen kime göndereceksin?</div></div>'
+      ? '<div class="kart"><div class="no">' + kac(s.id) + " card opened for " + kac(s.hedefMaske) + "</div>" +
+        '<div class="metin">' + kac(s.kart) + '</div><div class="soru">Who will you send one to?</div></div>'
       : "";
   }
 
   function gorevAksiyon(g) {
-    if (g.durum === "elle_onay_bekliyor") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="elle_onay">Manuel onayla</button>';
-    if (g.durum === "onaylandi") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="teslim">Teslim edildi say</button>';
+    if (g.durum === "elle_onay_bekliyor") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="elle_onay">Manual approve</button>';
+    if (g.durum === "onaylandi") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="teslim">Mark delivered</button>';
     return "";
   }
 
   function gorevDurum(g) {
     var h = etiket(GOREV_DURUM[g.durum] || [g.durum, ""]);
     if (g.durum === "teklif") {
-      h += ' <span class="soluk">' + kac(g.elAd || g.elId || "?") + " düşünüyor, </span>" +
-           '<span class="kalan sayi">' + (g.teklifKalanSn == null ? "?" : g.teklifKalanSn) + " sn</span>";
-      if (g.denenen > 1) h += ' <span class="soluk">(' + g.denenen + ". tesadüfçü)</span>";
+      h += ' <span class="soluk">' + kac(g.elAd || g.elId || "?") + " deciding, </span>" +
+           '<span class="kalan sayi">' + (g.teklifKalanSn == null ? "?" : g.teklifKalanSn) + "s</span>";
+      if (g.denenen > 1) h += ' <span class="soluk">(' + "agent " + g.denenen + ")</span>";
     }
     return h;
   }
@@ -311,7 +316,7 @@
   function gorevTablo(gorevler) {
     if (!gorevler || !gorevler.length) return "";
     return '<table><colgroup><col style="width:6%"><col style="width:12%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:21%"><col style="width:11%"><col style="width:11%"></colgroup>' +
-      '<thead><tr><th>Görev</th><th>Sürpriz</th><th>Nokta</th><th>Saat</th><th>Tesadüfçü</th><th>Durum</th><th>Onay</th><th>Son sinyal</th></tr></thead><tbody>' +
+      '<thead><tr><th>Task</th><th>Surprise</th><th>Spot</th><th>Time</th><th>Tesadüf agent</th><th>Status</th><th>Approval</th><th>Last signal</th></tr></thead><tbody>' +
       gorevler.map(function (g) {
         return "<tr>" +
           '<td class="soluk sayi">' + kac(g.id) + "</td>" +
@@ -320,34 +325,34 @@
           '<td class="soluk sayi" style="white-space:nowrap">' + kac(g.dilim || "") + "</td>" +
           "<td>" + kac(g.elAd || "") + "</td>" +
           "<td>" + gorevDurum(g) + gorevAksiyon(g) + "</td>" +
-          "<td>" + (g.onayTuru ? kac(g.onayTuru) : g.aiKarar && g.durum === "kanit_ret" ? '<span class="soluk">' + kac(g.aiKarar) + "</span>" : '<span class="soluk">-</span>') + "</td>" +
+          "<td>" + (g.onayTuru ? kac(ONAY_AD[g.onayTuru] || g.onayTuru) : g.aiKarar && g.durum === "kanit_ret" ? '<span class="soluk">' + kac(g.aiKarar) + "</span>" : '<span class="soluk">-</span>') + "</td>" +
           "<td>" + (g.sinyal ? kac(g.sinyal) + (g.sinyalZaman ? ' <span class="soluk sayi">' + kac(g.sinyalZaman.slice(0, 5)) + "</span>" : "") : '<span class="soluk">-</span>') + "</td>" +
           "</tr>";
       }).join("") + "</tbody></table>";
   }
 
   function siparisCiz(siparisler) {
-    $("sipSay").textContent = siparisler.length ? "en yeni " + siparisler.length : "";
-    if (!siparisler.length) { $("siparisler").innerHTML = '<div class="bos">Henüz sipariş yok. Uygulamadan bir tesadüf gönderin.</div>'; return; }
-    var h = '<table><thead><tr><th>No</th><th>Saat</th><th>Hedef</th><th>Gönderen</th><th>Durum</th><th>Karar</th><th>Gerekçe</th><th class="sag">Fiyat</th></tr></thead>';
+    $("sipSay").textContent = siparisler.length ? "latest " + siparisler.length : "";
+    if (!siparisler.length) { $("siparisler").innerHTML = '<div class="bos">No orders yet. Send a surprise from the app.</div>'; return; }
+    var h = '<table><thead><tr><th>No</th><th>Time</th><th>Recipient</th><th>Sender</th><th>Status</th><th>Decision</th><th>Reason</th><th class="sag">Price</th></tr></thead>';
     siparisler.forEach(function (s) {
       var ret = s.durum === "reddedildi";
       var maske = function (v) { return /^█+$/.test(v || "") ? '<span class="maske">' + kac(v) + "</span>" : kac(v); };
       var durum = etiket(SIP_DURUM[s.durum] || [s.durum, ""]);
-      if (!ret && s.toplam) durum += ' <span class="soluk sayi">' + s.ulasti + "/" + s.toplam + " ulaştı</span>";
+      if (!ret && s.toplam) durum += ' <span class="soluk sayi">' + s.ulasti + "/" + s.toplam + " delivered</span>";
       h += "<tbody>";
       h += '<tr class="sip">' +
         '<td class="no sayi">' + kac(s.id) + "</td>" +
         '<td class="soluk sayi">' + kac(s.zaman || "") + "</td>" +
         "<td>" + maske(s.hedefMaske) + "</td>" +
         "<td>" + maske(s.gonderen) + "</td>" +
-        "<td>" + (ret ? "" : durum) + (s.sucOrtagi ? '<div class="soluk">suç ortaklı</div>' : "") + "</td>" +
+        "<td>" + (ret ? "" : durum) + (s.sucOrtagi ? '<div class="soluk">with accomplice</div>' : "") + "</td>" +
         '<td title="' + kac(s.kaynak || "") + '">' + kac(kaynakAd(s.kaynak)) + "</td>" +
         '<td class="gerekce">' + (ret ? "" : kac(s.gerekce || "")) + "</td>" +
         '<td class="sag sayi kalin">' + (s.fiyat ? tl(s.fiyat) : "") + "</td>" +
         "</tr>";
       if (ret) {
-        h += '<tr class="ret"><td colspan="8"><div class="baslik">Reddedildi</div><div class="neden">' + kac(s.gerekce || "") + "</div></td></tr>";
+        h += '<tr class="ret"><td colspan="8"><div class="baslik">Rejected</div><div class="neden">' + kac(s.gerekce || "") + "</div></td></tr>";
       } else if (s.gorevler && s.gorevler.length) {
         h += '<tr class="gorevler"><td colspan="8">' + gorevTablo(s.gorevler) + "</td></tr>";
       }
@@ -357,7 +362,7 @@
   }
 
   function olayCiz(olaylar) {
-    if (!olaylar || !olaylar.length) { $("olaylar").innerHTML = '<div class="bos">Henüz olay yok.</div>'; return; }
+    if (!olaylar || !olaylar.length) { $("olaylar").innerHTML = '<div class="bos">No events yet.</div>'; return; }
     $("olaylar").innerHTML = "<table><tbody>" + olaylar.slice(0, 25).map(function (o) {
       var t = OLAY_TUR[o.tur];
       return '<tr class="olay o-' + kac(o.tur || "bilgi") + '"><td class="z sayi">' + kac(o.z) + '</td><td class="tur">' + (t ? etiket(t) : "") + '</td><td class="m">' + kac(temiz(o.metin)) + "</td></tr>";
@@ -365,73 +370,73 @@
   }
 
   function ellerCiz(eller) {
-    if (!eller || !eller.length) { $("eller").innerHTML = '<div class="bos">Kayıtlı tesadüfçü yok.</div>'; return; }
-    $("eller").innerHTML = '<table><thead><tr><th>Ad</th><th>Tip</th><th>Nokta</th><th>Burada</th><th class="sag">Cüzdan</th><th class="sag">Puan</th></tr></thead><tbody>' +
+    if (!eller || !eller.length) { $("eller").innerHTML = '<div class="bos">No registered Tesadüf agents.</div>'; return; }
+    $("eller").innerHTML = '<table><thead><tr><th>Name</th><th>Type</th><th>Spot</th><th>On site</th><th class="sag">Wallet</th><th class="sag">Rating</th></tr></thead><tbody>' +
       eller.map(function (e) {
         var burada = e.burada
-          ? '<span class="etiket yesil">burada</span>' + (e.konumDogrulandi ? ' <span class="soluk">konum doğru</span>' : "")
+          ? '<span class="etiket yesil">on site</span>' + (e.konumDogrulandi ? ' <span class="soluk">location verified</span>' : "")
           : '<span class="soluk">-</span>';
-        return '<tr><td class="kalin">' + kac(e.ad) + '</td><td class="soluk">' + kac(e.tip) + "</td><td>" + kac(e.nokta || "") + "</td><td>" + burada +
+        return '<tr><td class="kalin">' + kac(e.ad) + '</td><td class="soluk">' + kac(tipAd(e.tip)) + "</td><td>" + kac(e.nokta || "") + "</td><td>" + burada +
           '</td><td class="sag sayi">' + tl(e.cuzdan) + '</td><td class="sag sayi">' + kac(e.puan) + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
 
   function defterCiz(defter) {
-    if (!defter || !defter.length) { $("defter").innerHTML = '<div class="bos">Defter boş.</div>'; return; }
-    $("defter").innerHTML = '<table><thead><tr><th>Saat</th><th>Tür</th><th class="sag">Tutar</th><th style="padding-left:1rem">Açıklama</th></tr></thead><tbody>' +
+    if (!defter || !defter.length) { $("defter").innerHTML = '<div class="bos">Ledger is empty.</div>'; return; }
+    $("defter").innerHTML = '<table><thead><tr><th>Time</th><th>Type</th><th class="sag">Amount</th><th style="padding-left:1rem">Description</th></tr></thead><tbody>' +
       defter.slice(0, 15).map(function (d) {
         var renk = d.tur === "RET" ? "kirmizi" : "";
-        return '<tr><td class="soluk sayi">' + kac(d.z) + '</td><td class="kalin ' + (renk ? "yazi-" + renk : "") + '">' + kac(d.tur === "EL" ? "TESADÜFÇÜ" : d.tur) +
+        return '<tr><td class="soluk sayi">' + kac(d.z) + '</td><td class="kalin ' + (renk ? "yazi-" + renk : "") + '">' + kac(DEFTER_TUR[d.tur] || d.tur) +
           '</td><td class="sag sayi">' + tl(d.tutar) + '</td><td class="soluk" style="padding-left:1rem">' + kac(d.aciklama) + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
 
   function aiCiz(ai) {
-    var acik = ai === true || String(ai || "").indexOf("açık") === 0;
+    var acik = ai === true || /^(açık|on)/i.test(String(ai || ""));
     var el = $("ai");
     el.className = "ai " + (acik ? "acik" : "kapali");
-    el.textContent = acik ? "AI açık" : "AI kapalı, yedek kurallar çalışıyor";
+    el.textContent = acik ? "AI on" : "AI off, fallback rules running";
   }
 
   var BAS_DURUM = {
-    belge_bekliyor: ["Belge bekliyor", "soluk"],
-    inceleniyor: ["İnceleniyor", ""],
-    onaylandi: ["Onaylandı", "yesil"],
-    reddedildi: ["Reddedildi", "kirmizi"],
-    eksik: ["Eksik", "sari"]
+    belge_bekliyor: ["Awaiting documents", "soluk"],
+    inceleniyor: ["Under review", ""],
+    onaylandi: ["Approved", "yesil"],
+    reddedildi: ["Rejected", "kirmizi"],
+    eksik: ["Incomplete", "sari"]
   };
   var KONTROL_AD = {
-    kimlik_okunur: "Kimlik okunuyor",
-    ad_eslesiyor: "Ad eşleşiyor",
-    yas_18: "18 yaş üstü",
-    kimlik_gecerli: "Kimlik geçerli",
-    sicil_temiz: "Adli sicil temiz",
-    sicil_guncel: "Adli sicil güncel",
-    oynanmamis: "Belgede oynama yok"
+    kimlik_okunur: "ID readable",
+    ad_eslesiyor: "Name matches",
+    yas_18: "Over 18",
+    kimlik_gecerli: "ID valid",
+    sicil_temiz: "Record clean",
+    sicil_guncel: "Record recent",
+    oynanmamis: "Not tampered"
   };
-  var KONTROL_SONUC = { gecti: ["geçti", "yesil"], kaldi: ["kaldı", "kirmizi"], belirsiz: ["belirsiz", "sari"] };
-  var kaynakKisa = function (k) { return k === "AI" ? "AI kararı" : String(k || ""); };
+  var KONTROL_SONUC = { gecti: ["passed", "yesil"], kaldi: ["failed", "kirmizi"], belirsiz: ["unclear", "sari"] };
+  var kaynakKisa = function (k) { return k === "AI" ? "AI decision" : String(k || ""); };
 
   function dokunusCiz(v) {
     var n = Number(v.insanDokunusu || 0);
     var el = $("dokunus");
     el.className = "dokunus sayi " + (n > 0 ? "var" : "sifir");
-    el.textContent = "İnsan dokunuşu: " + n;
+    el.textContent = "Human touches: " + n;
     var m = 0;
     (v.siparisler || []).forEach(function (s) {
       if (s.kaynak === "AI") m++;
-      (s.gorevler || []).forEach(function (g) { if (g.onayTuru === "AI onayı") m++; });
+      (s.gorevler || []).forEach(function (g) { if (g.onayTuru === "AI onayı" || g.onayTuru === "AI approval") m++; });
     });
     (v.basvurular || []).forEach(function (b) { if (b.kaynak === "AI") m++; });
     (v.cekimler || []).forEach(function (c) { if (c.kaynak === "AI") m++; });
-    $("aisay").textContent = "AI kararları: " + m;
+    $("aisay").textContent = "AI decisions: " + m;
   }
 
   var acikBas = {};
   function basvuruCiz(liste) {
     $("basSay").textContent = liste && liste.length ? String(liste.length) : "";
-    if (!liste || !liste.length) { $("basvurular").innerHTML = '<div class="bos">Yeni başvuru yok.</div>'; return; }
-    var h = '<table><thead><tr><th></th><th>No</th><th>Ad</th><th>Tip</th><th>Nokta</th><th>Durum</th><th>Kaynak</th><th>Gerekçe</th><th class="sag">Saat</th></tr></thead>';
+    if (!liste || !liste.length) { $("basvurular").innerHTML = '<div class="bos">No new applications.</div>'; return; }
+    var h = '<table><thead><tr><th></th><th>No</th><th>Name</th><th>Type</th><th>Spot</th><th>Status</th><th>Source</th><th>Reason</th><th class="sag">Time</th></tr></thead>';
     liste.forEach(function (b) {
       var acik = !!acikBas[b.id];
       var k = b.kontroller || [];
@@ -440,7 +445,7 @@
         '<td class="ok">' + (acik ? "−" : "+") + "</td>" +
         '<td class="soluk sayi">' + kac(b.id) + "</td>" +
         '<td class="kalin tek">' + kac(b.ad) + "</td>" +
-        '<td class="soluk">' + kac(b.tip) + "</td>" +
+        '<td class="soluk">' + kac(tipAd(b.tip)) + "</td>" +
         "<td>" + kac(b.nokta || "") + "</td>" +
         "<td>" + etiket(BAS_DURUM[b.durum] || [b.durum || "-", ""]) + "</td>" +
         '<td class="tek" title="' + kac(b.kaynak || "") + '">' + (b.kaynak ? kac(kaynakKisa(b.kaynak)) : '<span class="soluk">-</span>') + "</td>" +
@@ -449,12 +454,12 @@
         "</tr>";
       if (acik) {
         h += '<tr class="kontroller"><td colspan="9">' + (k.length
-          ? '<table><thead><tr><th style="width:12rem">Kontrol</th><th style="width:6rem">Sonuç</th><th>Not</th></tr></thead><tbody>' +
+          ? '<table><thead><tr><th style="width:12rem">Check</th><th style="width:6rem">Result</th><th>Note</th></tr></thead><tbody>' +
             k.map(function (c) {
               return "<tr><td>" + kac(KONTROL_AD[c.ad] || c.ad) + "</td><td>" + etiket(KONTROL_SONUC[c.sonuc] || [c.sonuc || "-", "soluk"]) +
                 "</td><td>" + (c.not ? kac(temiz(c.not)) : '<span class="soluk">-</span>') + "</td></tr>";
             }).join("") + "</tbody></table>"
-          : '<div class="bos">' + (b.durum === "belge_bekliyor" ? "Belge yüklenmedi." : "AI kontrolleri henüz gelmedi.") + "</div>") +
+          : '<div class="bos">' + (b.durum === "belge_bekliyor" ? "No documents uploaded." : "AI checks not in yet.") + "</div>") +
           "</td></tr>";
       }
       h += "</tbody>";
@@ -463,12 +468,12 @@
   }
 
   function cekimCiz(liste) {
-    if (!liste || !liste.length) { $("cekimler").innerHTML = '<div class="bos">Para çekme talebi yok.</div>'; return; }
-    $("cekimler").innerHTML = '<table><thead><tr><th>Saat</th><th>Tesadüfçü</th><th class="sag">Tutar</th><th>IBAN</th><th>Karar</th><th>Kaynak</th><th>Gerekçe</th></tr></thead><tbody>' +
+    if (!liste || !liste.length) { $("cekimler").innerHTML = '<div class="bos">No withdrawal requests.</div>'; return; }
+    $("cekimler").innerHTML = '<table><thead><tr><th>Time</th><th>Tesadüf agent</th><th class="sag">Amount</th><th>IBAN</th><th>Decision</th><th>Source</th><th>Reason</th></tr></thead><tbody>' +
       liste.map(function (c) {
         return '<tr><td class="soluk sayi">' + kac(c.z || "") + '</td><td class="kalin tek">' + kac(c.elAd || c.elId || "") +
           '</td><td class="sag sayi">' + tl(c.tutar) + '</td><td class="iban sayi soluk">' + kac(c.iban || "") +
-          "</td><td>" + etiket(c.onay ? ["Onaylandı", "yesil"] : ["Reddedildi", "kirmizi"]) +
+          "</td><td>" + etiket(c.onay ? ["Approved", "yesil"] : ["Rejected", "kirmizi"]) +
           '</td><td class="tek" title="' + kac(c.kaynak || "") + '">' + kac(kaynakKisa(c.kaynak)) +
           "</td><td>" + kac(temiz(c.gerekce || "")) + "</td></tr>";
       }).join("") + "</tbody></table>";
@@ -497,7 +502,7 @@
     fetch("/api/sahne", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (v) { $("baglanti").textContent = ""; ciz(v); })
-      .catch(function () { $("baglanti").textContent = "Sunucuya ulaşılamadı. Node sunucusunun açık olduğunu kontrol et."; })
+      .catch(function () { $("baglanti").textContent = "Cannot reach the server. Check that the Node server is running."; })
       .then(function () { bekliyor = false; });
   }
 
@@ -531,11 +536,11 @@
   });
 
   $("sifirla").addEventListener("click", function () {
-    if (!confirm("Demo sıfırlansın mı? Tüm siparişler, defter ve fotoğraflar silinir, 6 örnek tesadüfçü yeniden yüklenir.")) return;
-    gonder("/api/sifirla").then(function () { uyar(""); }).catch(function (err) { uyar("Sıfırlanamadı: " + err.message); }).then(yenile);
+    if (!confirm("Reset the demo? All orders, the ledger and photos are deleted, and the 6 sample Tesadüf agents are reloaded.")) return;
+    gonder("/api/sifirla").then(function () { uyar(""); }).catch(function (err) { uyar("Reset failed: " + err.message); }).then(yenile);
   });
 
-  function saatCiz() { $("saat").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+  function saatCiz() { $("saat").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
   saatCiz();
   setInterval(saatCiz, 1000);
   yenile();

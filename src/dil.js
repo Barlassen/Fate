@@ -126,7 +126,7 @@ const tr = {
   "g.ozFotoVar": "Onaylı fotoğraf eklenecek.",
   "g.ozFotoYok": "Onay verilmedi, fotoğraf gönderilmeyecek.",
   "g.siparisNot": "Sipariş notu (isteğe bağlı)",
-  "g.iste": "Tesadüf iste · {fiyat}",
+  "g.iste": "Tesadüf iste, {fiyat}",
   "g.inceleniyor": "Yapay zekâ siparişini inceliyor",
   "g.incelemeAlt": "Birkaç saniye sürebilir.",
   "g.reddedildi": "Reddedildi",
@@ -237,6 +237,20 @@ const tr = {
   "a.sifirlaSoru": "Demo verisi sıfırlansın mı?",
   "a.sifirlandi": "Demo verisi sıfırlandı.",
   "a.surum": "Fate, sürüm 1.0",
+
+  "jest.notlu_bardak": "Notlu bardak",
+  "jest.ikram": "İkram",
+  "jest.iltifat_karti": "İltifat kartı",
+  "jest.alkis": "Alkış",
+  "jest.sarki": "Şarkı",
+  "jest.odenmis_hesap": "Ödenmiş hesap",
+  "jest.tek_dal_cicek": "Tek dal çiçek",
+  "jest.bulunan_zarf": "Bulunan zarf",
+  "jest.kitap_ayraci": "Kitap ayracı",
+  "jest.parola": "Parola",
+  "harita.kaynak": "Harita: Esri",
+  "harita.burada": "şu an burada",
+  "k.sinyalOnek": "Tesadüfçü: ",
 };
 
 const en = {
@@ -266,14 +280,14 @@ const en = {
   "durum.teklif": "Looking for a Tesadüf agent",
   "durum.atandi": "Tesadüf agent found",
   "durum.el_burada": "Tesadüf agent is at the spot",
-  "durum.hedef_geliyor": "On the way",
+  "durum.hedef_geliyor": "Recipient on the way",
   "durum.kanit_inceleniyor": "AI is checking",
   "durum.kanit_ret": "Photo not accepted",
   "durum.elle_onay_bekliyor": "Waiting for operator approval",
   "durum.onaylandi": "Ready to hand over",
   "durum.teslim": "Delivered",
-  "durum.istemedi": "Declined",
-  "durum.gelmedi": "Did not show up",
+  "durum.istemedi": "Recipient declined",
+  "durum.gelmedi": "Recipient did not come",
   "durum.iade": "Stopped",
   "durum.ulasti": "{n}/{toplam} delivered",
   "durum.yolda": "Tesadüf agent on the way",
@@ -363,7 +377,7 @@ const en = {
   "g.ozFotoVar": "Approved photo will be sent.",
   "g.ozFotoYok": "Not approved, the photo will not be sent.",
   "g.siparisNot": "Order note (optional)",
-  "g.iste": "Request surprise · {fiyat}",
+  "g.iste": "Request surprise, {fiyat}",
   "g.inceleniyor": "AI is reviewing your order",
   "g.incelemeAlt": "This can take a few seconds.",
   "g.reddedildi": "Rejected",
@@ -419,8 +433,8 @@ const en = {
   "k.kalan": "{sn} s",
   "k.kabul": "Accept",
   "k.reddet": "Decline",
-  "k.ucret": "Task fee {ucret}",
-  "k.hedef": "Target: {ad}",
+  "k.ucret": "Task pay {ucret}",
+  "k.hedef": "Recipient: {ad}",
   "k.kilitli": "Spotting details open when you tap Start.",
   "k.silinir": "Deleted when the task ends.",
   "k.gordum": "I see them",
@@ -474,6 +488,20 @@ const en = {
   "a.sifirlaSoru": "Reset demo data?",
   "a.sifirlandi": "Demo data reset.",
   "a.surum": "Fate, version 1.0",
+
+  "jest.notlu_bardak": "Note on a cup",
+  "jest.ikram": "Treat",
+  "jest.iltifat_karti": "Compliment card",
+  "jest.alkis": "Applause",
+  "jest.sarki": "Song",
+  "jest.odenmis_hesap": "Paid bill",
+  "jest.tek_dal_cicek": "Single flower",
+  "jest.bulunan_zarf": "Found envelope",
+  "jest.kitap_ayraci": "Bookmark",
+  "jest.parola": "Password line",
+  "harita.kaynak": "Map: Esri",
+  "harita.burada": "online",
+  "k.sinyalOnek": "Tesadüf agent: ",
 };
 
 const sozluk = { tr, en };
@@ -488,7 +516,7 @@ function ilkDil() {
       if (v === "en" || v === "tr") return v;
     } catch {}
   }
-  return "tr";
+  return "en";
 }
 
 let dil = ilkDil();

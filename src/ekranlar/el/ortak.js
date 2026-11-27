@@ -7,7 +7,7 @@ export const kapali = (durum) => ["teslim", "istemedi", "gelmedi", "iade"].inclu
 // durumAdi[durum] → o anki dilde görünen ad (sözlükte yoksa durum kodu).
 export const durumAdi = new Proxy({}, { get: (_, k) => (typeof k === "string" ? tv("durum." + k, k) : undefined) });
 
-export const sinyalMetni = (metin) => metin?.replace(/!/g, "").replace(/^El\b:?\s*/, "Tesadüfçü: ");
+export const sinyalMetni = (metin) => metin?.replace(/!/g, "").replace(/^El\b:?\s*/, t("k.sinyalOnek"));
 
 export function IslemHatasi({ hata }) {
   const baglanti = /network|fetch|bağlan|internet|timeout|load failed/i.test(hata || "");

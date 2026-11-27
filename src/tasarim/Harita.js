@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 import { Image, Platform, Pressable, Text, View, StyleSheet } from "react-native";
 import { MapPanel, useDark } from "../ui";
-import { t, tv, useDil } from "../dil";
+import { aktifDil, t, tv, useDil } from "../dil";
 
-const SURPRIZ_TR = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı", odenmis_hesap: "Ödenmiş hesap", tek_dal_cicek: "Tek dal çiçek", bulunan_zarf: "Bulunan zarf", kitap_ayraci: "Kitap ayracı", parola: "Parola" };
-const SURPRIZ_EN = { notlu_bardak: "Note on a cup", ikram: "Treat", iltifat_karti: "Compliment card", alkis: "Applause", sarki: "Song", odenmis_hesap: "Paid bill", tek_dal_cicek: "Single flower", bulunan_zarf: "Found envelope", kitap_ayraci: "Bookmark", parola: "Password line" };
-const buyukHarf = (x) => (x ? x.charAt(0).toLocaleUpperCase("tr") + x.slice(1) : x);
+const buyukHarf = (x) => (x ? x.charAt(0).toLocaleUpperCase(aktifDil()) + x.slice(1) : x);
 function etiket(n) {
   const tipler = [...new Set((n.eller || []).map((e) => e.tip))];
   if (!tipler.length) return n.ad;
@@ -140,7 +138,6 @@ function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onP
         const n = acik && points.find((x) => x.ad === acik);
         if (!n || !Number.isFinite(n.lat)) return null;
         const p = isaret(n.lat, n.lng);
-        const en = dil === "en";
         const genislik = Math.min(260, Math.max(200, width - 24));
         const solK = Math.max(12, Math.min(width - genislik - 12, p.left - genislik / 2));
         const ustK = Math.max(8, p.top - 46 - 12 - 40 - 64 * Math.min(3, (n.eller || []).length));
@@ -150,10 +147,10 @@ function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onP
             {(n.eller || []).slice(0, 3).map((e) => (
               <View key={e.id} style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: dark ? "#2A2A2A" : "#EEEEEE" }}>
                 <Text style={{ fontWeight: "700", color: dark ? "#FFFFFF" : "#000000" }}>
-                  {buyukHarf(tv("tip." + e.tip, e.tip))}{e.burada ? (en ? ", online" : ", şu an burada") : ""}
+                  {buyukHarf(tv("tip." + e.tip, e.tip))}{e.burada ? ", " + t("harita.burada") : ""}
                 </Text>
                 <Text style={{ color: dark ? "#AFAFAF" : "#545454", marginTop: 2 }}>
-                  {(e.jestler || []).map((j) => (en ? SURPRIZ_EN : SURPRIZ_TR)[j] || j).join(", ")}
+                  {(e.jestler || []).map((j) => tv("jest." + j, j)).join(", ")}
                 </Text>
                 {e.takvim ? <Text style={{ color: dark ? "#757575" : "#757575", fontSize: 12, marginTop: 2 }}>{e.takvim}</Text> : null}
               </View>
@@ -171,7 +168,7 @@ function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onP
       ) : null}
 
       <Text style={{ position: "absolute", bottom: panel + 4, right: 5, fontSize: 10, color: dark ? "#FFFFFF" : "#545454", backgroundColor: dark ? "#141414" : "#FFFFFF" }}>
-        Harita: Esri
+        {t("harita.kaynak")}
       </Text>
       {overlay}
       <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end" }]}>
