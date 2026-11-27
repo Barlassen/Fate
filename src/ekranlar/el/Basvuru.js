@@ -79,7 +79,7 @@ const METIN = {
     inceliyor: "The AI is reviewing your documents",
     inceliyorAlt: "This takes up to 20 seconds. Stay on this screen.",
     inceleniyor: "In review",
-    bekle: "This screen updates on its own once a decision is made. When approved, you can take jobs as a Tesadüf agent.",
+    bekle: "This screen updates on its own once a decision is made. When approved, you can take jobs as a Fate agent.",
     reddedildi: "Your application was rejected",
     eksik: "A document is missing or unreadable",
     yeniden: "Upload again",
@@ -105,7 +105,7 @@ const HATA_EN = {
   "Belgelerinin işlenmesine onay vermelisin": "You need to consent to document processing.",
   "Kimlik ve adli sicil belgesi gerekli": "ID and criminal record certificate are required.",
   "Belge okunamadı, tekrar çek": "A document could not be read. Take it again.",
-  "Tesadüfçü bulunamadı": "Tesadüf agent not found.",
+  "Tesadüfçü bulunamadı": "Fate agent not found.",
 };
 
 function useRenk() {

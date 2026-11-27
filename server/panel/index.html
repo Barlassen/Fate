@@ -186,7 +186,7 @@
   </div>
   <div class="alt">
     <section>
-      <h2>Tesadüf agents</h2>
+      <h2>Fate agents</h2>
       <div class="tablo-kap" id="eller"></div>
     </section>
     <section>
@@ -196,7 +196,7 @@
   </div>
   <div class="alt alt-iki">
     <section>
-      <h2>Tesadüf agent applications <span id="basSay" class="not"></span></h2>
+      <h2>Fate agent applications <span id="basSay" class="not"></span></h2>
       <div class="tablo-kap" id="basvurular"></div>
       <div class="dipnot">Documents are stored encrypted and deleted once the AI decides. The panel cannot see them.</div>
     </section>
@@ -275,7 +275,7 @@
   function kasaCiz(k) {
     var kalem = [
       ["Revenue in", k.giren, ""],
-      ["Paid to Tesadüf agents", k.ellere, ""],
+      ["Paid to Fate agents", k.ellere, ""],
       ["Fees", k.komisyon, ""],
       ["Refunds", k.iade, ""],
       ["In escrow", k.emanette, ""],
@@ -316,7 +316,7 @@
   function gorevTablo(gorevler) {
     if (!gorevler || !gorevler.length) return "";
     return '<table><colgroup><col style="width:6%"><col style="width:12%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:21%"><col style="width:11%"><col style="width:11%"></colgroup>' +
-      '<thead><tr><th>Task</th><th>Surprise</th><th>Spot</th><th>Time</th><th>Tesadüf agent</th><th>Status</th><th>Approval</th><th>Last signal</th></tr></thead><tbody>' +
+      '<thead><tr><th>Task</th><th>Surprise</th><th>Spot</th><th>Time</th><th>Fate agent</th><th>Status</th><th>Approval</th><th>Last signal</th></tr></thead><tbody>' +
       gorevler.map(function (g) {
         return "<tr>" +
           '<td class="soluk sayi">' + kac(g.id) + "</td>" +
@@ -370,7 +370,7 @@
   }
 
   function ellerCiz(eller) {
-    if (!eller || !eller.length) { $("eller").innerHTML = '<div class="bos">No registered Tesadüf agents.</div>'; return; }
+    if (!eller || !eller.length) { $("eller").innerHTML = '<div class="bos">No registered Fate agents.</div>'; return; }
     $("eller").innerHTML = '<table><thead><tr><th>Name</th><th>Type</th><th>Spot</th><th>On site</th><th class="sag">Wallet</th><th class="sag">Rating</th></tr></thead><tbody>' +
       eller.map(function (e) {
         var burada = e.burada
@@ -469,7 +469,7 @@
 
   function cekimCiz(liste) {
     if (!liste || !liste.length) { $("cekimler").innerHTML = '<div class="bos">No withdrawal requests.</div>'; return; }
-    $("cekimler").innerHTML = '<table><thead><tr><th>Time</th><th>Tesadüf agent</th><th class="sag">Amount</th><th>IBAN</th><th>Decision</th><th>Source</th><th>Reason</th></tr></thead><tbody>' +
+    $("cekimler").innerHTML = '<table><thead><tr><th>Time</th><th>Fate agent</th><th class="sag">Amount</th><th>IBAN</th><th>Decision</th><th>Source</th><th>Reason</th></tr></thead><tbody>' +
       liste.map(function (c) {
         return '<tr><td class="soluk sayi">' + kac(c.z || "") + '</td><td class="kalin tek">' + kac(c.elAd || c.elId || "") +
           '</td><td class="sag sayi">' + tl(c.tutar) + '</td><td class="iban sayi soluk">' + kac(c.iban || "") +
@@ -536,7 +536,7 @@
   });
 
   $("sifirla").addEventListener("click", function () {
-    if (!confirm("Reset the demo? All orders, the ledger and photos are deleted, and the 6 sample Tesadüf agents are reloaded.")) return;
+    if (!confirm("Reset the demo? All orders, the ledger and photos are deleted, and the 6 sample Fate agents are reloaded.")) return;
     gonder("/api/sifirla").then(function () { uyar(""); }).catch(function (err) { uyar("Reset failed: " + err.message); }).then(yenile);
   });
 

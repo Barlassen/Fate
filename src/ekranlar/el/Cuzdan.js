@@ -48,7 +48,7 @@ const METIN = {
 const HATA_EN = {
   "IBAN geçersiz": "Invalid IBAN. Check the number and try again.",
   "Tutar cüzdanı aşıyor": "Amount exceeds your balance.",
-  "Tesadüfçü bulunamadı": "Tesadüf agent not found.",
+  "Tesadüfçü bulunamadı": "Fate agent not found.",
 };
 const HATA_TR = {
   "IBAN geçersiz": "IBAN geçersiz. Numarayı kontrol edip tekrar dene.",
