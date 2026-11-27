@@ -205,7 +205,7 @@ ${RET_KURALLARI}
 If you accept, write the task text sent to the Fate agent for each stop (English, at most 45 words, second person, use only the recipient's first name, ask for a photo of the object as proof with no person in the frame; do not ask for a photo for applause, song or password line; the "tarif" field describes how the surprise is done). Also write the short line to be written on the cup or card ("yazi").
 "ele_tanima": a short recognition hint for the Fate agent built from the customer's description, habits, time and notes. REMOVE surname, phone number, address, student number and similar details.
 "kart": the card revealed to the recipient at the end of the day, at most 2 short sentences; it names the sender (e.g. "The three things that reached you today were from Oktay.").
-"gerekce": one short sentence, read out on stage.
+"gerekce": one short sentence, read out on stage. Never guess anyone's gender: do not use he/she/his/her for the sender, the recipient or the Fate agent; repeat the name or use "they".
 
 WRITING RULE (cup or card line, kart, task text, gerekce): Write all of these in natural English. Write short and plain, the way a friend writes with a pen. Never use the words "hand", "hands" or "gesture" in the texts; call the person doing the task a "Fate agent" and the thing they do a "surprise". Build on a real detail from the order (tone, notes, habit, song). No advice, no pep talk, no motivational poster language. No exclamation marks, no emoji, no em dashes. These phrases are BANNED: "you are stronger than you think", "the universe", "smile", "everything will be fine", "unforgettable", "magical", "special", "a test does not define you". The cup or card line is at most 8 words.
 
@@ -216,7 +216,7 @@ ${RET_KURALLARI}
 Kabul edersen her durak için tesadüfçüye gidecek görev metnini yaz (Türkçe, en fazla 45 kelime, ikinci tekil şahıs, yalnızca hedefin ilk adını kullan, kanıt olarak nesnenin fotoğrafını iste — kadrajda insan olmasın; alkış, şarkı ve parolada fotoğraf isteme; "tarif" alanı sürprizin nasıl yapıldığını anlatır). Bardağa/karta yazılacak kısa cümleyi de sen yaz.
 "ele_tanima": müşterinin verdiği tarif/alışkanlık/saat/notlardan tesadüfçüye gidecek kısa tanıma ipucu. Soyad, telefon, adres, okul numarası gibi bilgileri ÇIKAR.
 "kart": gün sonunda hedefe açılacak kart, en fazla 2 kısa cümle; gönderenin adı geçer (ör. "Bugün sana gelen üç şey Oktay'dandı.").
-"gerekce": tek kısa cümle, sahnede okunacak.
+"gerekce": tek kısa cümle, sahnede okunacak. Kimsenin cinsiyetini varsayma; İngilizce yazarsan he/she kullanma, ismi tekrar et.
 
 YAZIM KURALI (bardak/kart yazısı, kart, görev metni, gerekçe): Bir arkadaşın kalemle yazacağı gibi kısa ve düz yaz. Metinlerde "el", "eller", "jest" kelimelerini kullanma; görevi yapan kişiye "tesadüfçü", yapılan şeye "sürpriz" de. Siparişteki gerçek bir ayrıntıya dayan (ton, not, alışkanlık, şarkı). Öğüt, moral konuşması, motivasyon posteri dili YOK. Ünlem, emoji, uzun tire YOK. Şu kalıplar YASAK: "iyi ki varsın", "evren senden yana", "sandığından güçlüsün", "gülümse", "her şey yoluna girecek", "unutulmaz", "büyülü", "özel", "bir sınav seni tanımlamaz". Bardak/kart yazısı en fazla 8 kelime.
 
