@@ -185,8 +185,9 @@ function Giris({ sec, kaydol }) {
 }
 
 export default function El({ baslangic, rolDegistir }) {
-  const [id, setId] = useState(baslangic?.id || "");
-  const [kayit, setKayit] = useState(false);
+  const yeni = baslangic?.id === "yeni";
+  const [id, setId] = useState(yeni ? "" : baslangic?.id || "");
+  const [kayit, setKayit] = useState(yeni);
   const sec = (elId) => {
     setKayit(false);
     setId(elId);

@@ -46,7 +46,7 @@ class HataSiniri extends React.Component {
   }
 }
 
-function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onPin, merkez }) {
+function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onPin, merkez, rota, ben }) {
   const dark = useDark();
   const { dil } = useDil();
   const [acik, setAcik] = useState(null);
@@ -92,6 +92,28 @@ function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onP
       <Pressable disabled={!onPin && !acik} onPress={dokun} style={StyleSheet.absoluteFill}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>{karolar}</View>
       </Pressable>
+
+      {Array.isArray(rota) && rota.length > 1
+        ? rota.slice(1).map((b, i) => {
+            const a = rota[i];
+            if (!a || !b || !Number.isFinite(a.lat) || !Number.isFinite(b.lat)) return null;
+            const p1 = isaret(a.lat, a.lng), p2 = isaret(b.lat, b.lng);
+            const dx = p2.left - p1.left, dy = p2.top - p1.top;
+            const uz = Math.sqrt(dx * dx + dy * dy);
+            if (uz < 1) return null;
+            return (
+              <View
+                key={"r" + i}
+                pointerEvents="none"
+                style={{ position: "absolute", left: (p1.left + p2.left) / 2 - uz / 2, top: (p1.top + p2.top) / 2 - 2, width: uz, height: 4, borderRadius: 2, backgroundColor: dark ? "#FFFFFF" : "#000000", transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }}
+              />
+            );
+          })
+        : null}
+
+      {ben && Number.isFinite(ben.lat) && Number.isFinite(ben.lng) ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: isaret(ben.lat, ben.lng).left - 9, top: isaret(ben.lat, ben.lng).top - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: "#276EF1", borderWidth: 3, borderColor: "#FFFFFF" }} />
+      ) : null}
 
       {points
         .filter((n) => Number.isFinite(n.lat) && Number.isFinite(n.lng))
@@ -162,7 +184,8 @@ function HaritaIc({ points = [], selected, onSelect, children, overlay, pin, onP
 }
 
 // Props: points [{ad,lat,lng}], selected, onSelect(ad), children (alt panel), overlay,
-// pin {lat,lng} (mavi işaret), onPin({lat,lng}) (haritaya dokununca), merkez {lat,lng}.
+// pin {lat,lng} (mavi işaret), onPin({lat,lng}) (haritaya dokununca), merkez {lat,lng},
+// rota [{lat,lng}, ...] (sırayla çizgiyle bağlanır), ben {lat,lng} (kullanıcının konumu, mavi nokta).
 export default function Harita(props) {
   const dark = useDark();
   return (

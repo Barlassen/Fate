@@ -53,6 +53,10 @@ export const buradayim = (id, konum, burada = true) => post(`/api/el/${id}/burad
 export const kanitGonder = (gorevId, fotoBase64) => post(`/api/gorev/${gorevId}/kanit`, { foto: fotoBase64 });
 export const teklifKabul = (gorevId) => post(`/api/gorev/${gorevId}/kabul`);
 export const teklifReddet = (gorevId) => post(`/api/gorev/${gorevId}/reddet`);
+// Tesadüfçü "Buna gidiyorum" der (birden fazla görevde açık olabilir); gönderenin takibinde "Tesadüfçü yolda" görünür.
+export const gidiyorum = (gorevId, yolda = true) => post(`/api/gorev/${gorevId}/yolda`, { yolda });
+// Telefonun harita uygulamasında yol tarifi (Android/iOS/web).
+export const yolTarifiUrl = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
 // durum: "hedef_geldi" | "yaptim" | "teslim" | "istemedi" | "gelmedi" | "elle_onay"
 export const gorevDurum = (gorevId, durum) => post(`/api/gorev/${gorevId}/durum`, { durum });
 

@@ -345,6 +345,7 @@ function eleGorev(g) {
   const kapali = ["teslim", "istemedi", "gelmedi", "iade"].includes(g.durum);
   return {
     id: g.id, jest: g.jest, jestAd: JEST_AD[g.jest], tur: g.tur, dilim: g.dilim, nokta: el?.nokta.ad, metin: g.metin, yazi: g.yazi, sarki: g.sarki,
+    yolda: !!g.yolda, lat: el?.nokta.lat, lng: el?.nokta.lng,
     teklifKalanSn: g.durum === "teklif" ? Math.max(0, Math.round((g.teklifBitis - Date.now()) / 1000)) : null,
     hedefAd: g.hedefAd, durum: g.durum, sinyal: g.sinyal, sinyalZaman: g.sinyalZaman, uzatildi: g.uzatildi, aiKarar: g.aiKarar, ucret: AYAR.elUcret,
     tanima: acik && !kapali ? { metin: sip.eleTanima, fotoUrl: sip.tanima.fotoId ? `/foto/${sip.tanima.fotoId}` : null, filigran: `${el?.ad} · ${g.id}` } : null,
@@ -388,6 +389,15 @@ const rotalar = [
     if (g.durum !== "teklif") return [400, { hata: "Bu teklif artık geçerli değil" }];
     g.durum = "atandi";
     olay(`${g.id}: ${S.eller[g.elId]?.ad} görevi kabul etti`, "kabul");
+    return { gorev: eleGorev(g) };
+  }],
+  ["POST", /^\/api\/gorev\/(G\d+)\/yolda$/, (b, m) => {
+    const g = S.gorevler[m[1]];
+    if (!g) return [404, { hata: "Görev yok" }];
+    if (kapandi(g)) return KAPALI_HATA;
+    if (g.durum === "teklif") return [400, { hata: "Önce teklifi kabul et" }];
+    g.yolda = b.yolda !== false;
+    olay(`${g.id}: ${S.eller[g.elId]?.ad} ${g.yolda ? "noktaya gidiyor" : "gitmekten vazgeçti"}`, "bilgi");
     return { gorev: eleGorev(g) };
   }],
   ["POST", /^\/api\/gorev\/(G\d+)\/reddet$/, (b, m) => {
@@ -437,7 +447,7 @@ const rotalar = [
     if (!s) return [404, { hata: "Sipariş yok" }];
     // Müşteri canlı konum ya da fotoğraf görmez, yalnızca "2/3 ulaştı".
     const g = s.gorevler.map((x) => S.gorevler[x]);
-    return { siparis: { id: s.id, durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, ortakKod: s.ortakKod, sucOrtagi: s.sucOrtagi, kart: s.kart, kartAcildi: !!s.kartAcildi, hedefAd: s.hedefAd, ulasti: g.filter((x) => x.durum === "teslim").length, toplam: g.length, gorevler: g.map((x) => ({ id: x.id, jestAd: JEST_AD[x.jest], durum: x.durum, dilim: x.dilim, nokta: S.eller[x.elId]?.nokta.ad })) } };
+    return { siparis: { id: s.id, durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, ortakKod: s.ortakKod, sucOrtagi: s.sucOrtagi, kart: s.kart, kartAcildi: !!s.kartAcildi, hedefAd: s.hedefAd, ulasti: g.filter((x) => x.durum === "teslim").length, toplam: g.length, gorevler: g.map((x) => ({ id: x.id, jestAd: JEST_AD[x.jest], durum: x.durum, yolda: !!x.yolda, uzatildi: x.uzatildi, lat: S.eller[x.elId]?.nokta.lat, lng: S.eller[x.elId]?.nokta.lng, dilim: x.dilim, nokta: S.eller[x.elId]?.nokta.ad })) } };
   }],
   // Suç ortağı: kodla girer, hedefin geldiğini bildirir. Konum yok, tek seferlik olay.
   ["GET", /^\/api\/ortak\/(\d{4})$/, (b, m) => {
