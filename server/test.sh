@@ -7,7 +7,10 @@
 set -u
 cd "$(dirname "$0")"
 PORT="${PORT:-3103}"
-[ "$PORT" = "3000" ] || [ "$PORT" = "8081" ] && { echo "3000/8081 kullanma"; exit 2; }
+case "$PORT" in 3000|8081|8095) echo "3000/8081/8095 kullanma"; exit 2;; esac
+PORT_EN="${PORT_EN:-3104}"
+case "$PORT_EN" in 3000|8081|8095|"$PORT") echo "PORT_EN 3000/8081/8095 ya da PORT olamaz"; exit 2;; esac
+URL_EN="http://localhost:$PORT_EN"
 URL="http://localhost:$PORT"
 TMP="$(mktemp -d)"
 GECTI=0; KALDI=0
@@ -23,10 +26,11 @@ mkdir -p "$TMP/srv"
 cp server.js package.json "$TMP/srv/"
 cp -R panel "$TMP/srv/panel"
 ln -s "$PWD/node_modules" "$TMP/srv/node_modules"
-SPID=""
+SPID=""; SPID_EN=""
 
 temizle() {
   [ -n "$SPID" ] && kill "$SPID" 2>/dev/null && wait "$SPID" 2>/dev/null
+  [ -n "$SPID_EN" ] && kill "$SPID_EN" 2>/dev/null && wait "$SPID_EN" 2>/dev/null
   if [ -n "$YEDEK" ] && ! jq -e . veri.json >/dev/null 2>&1; then cp "$YEDEK" veri.json; echo "(server/veri.json yedekten geri kondu)"; fi
   rm -rf "$TMP"   # test veri.json'u + test fotoğrafları burada
 }
@@ -60,8 +64,9 @@ else
 fi
 [ "$(printf %s "$FOTO" | base64 -d 2>/dev/null | head -c 2 | xxd -p)" = "ffd8" ] && echo "Test JPEG hazır (${#FOTO} karakter base64)" || echo "Uyarı: JPEG başlığı yok"
 
-# ---- sunucuyu başlat (AI kapalı) ----
-env -u ANTHROPIC_API_KEY PORT="$PORT" node "$TMP/srv/server.js" > "$TMP/sunucu.log" 2>&1 &
+# ---- sunucuyu başlat (AI kapalı, Türkçe metinler: aşağıdaki kontroller Türkçe metinlere bakar) ----
+export DIL=tr
+env -u ANTHROPIC_API_KEY DIL=tr PORT="$PORT" node "$TMP/srv/server.js" > "$TMP/sunucu.log" 2>&1 &
 SPID=$!
 for _ in $(seq 1 40); do curl -s "$URL/api/saglik" >/dev/null 2>&1 && break; sleep 0.25; done
 curl -s "$URL/api/saglik" >/dev/null 2>&1 || { echo "Sunucu açılmadı:"; cat "$TMP/sunucu.log"; exit 1; }
@@ -255,6 +260,23 @@ PKOD=$(curl -s -o /dev/null -w '%{http_code}' "$URL/panel/")
 kontrol "/panel/ de 200" test "$PKOD" = 200
 PKOD=$(curl -s -o /dev/null -w '%{http_code}' "$URL/panel/yok.html")
 kontrol "olmayan panel dosyası → 404" test "$PKOD" = 404
+
+echo "14) İngilizce sunucu (DIL=en, ayrı kopya, port $PORT_EN)"
+mkdir -p "$TMP/srv_en"
+cp server.js package.json "$TMP/srv_en/"
+cp -R panel "$TMP/srv_en/panel"
+ln -s "$PWD/node_modules" "$TMP/srv_en/node_modules"
+env -u ANTHROPIC_API_KEY DIL=en PORT="$PORT_EN" node "$TMP/srv_en/server.js" > "$TMP/sunucu_en.log" 2>&1 &
+SPID_EN=$!
+for _ in $(seq 1 40); do curl -s "$URL_EN/api/saglik" >/dev/null 2>&1 && break; sleep 0.25; done
+URL_TR="$URL"; URL="$URL_EN"
+api GET /api/noktalar
+kontrol "en: jestAd.notlu_bardak == Note on a cup" j '.jestAd.notlu_bardak == "Note on a cup"'
+api POST /api/siparis '{"gonderen":"Hidden","hedefAd":"Elif","anonim":true,"duraklar":[{"elId":"E1","jest":"notlu_bardak","tur":"dogal","dilim":"19:00-19:20"}]}'
+kontrol "en: anonim sipariş reddedildi, gerekçe İngilizce" j '.siparis.durum == "reddedildi" and (.siparis.gerekce|length) > 5 and (.siparis.gerekce|test("[ğüşıöçİĞÜŞÖÇ]")|not)'
+api GET /api/sahne
+kontrol "en: demo yüklendi olayı İngilizce" j '[.olaylar[].metin] | any(startswith("Demo data loaded"))'
+URL="$URL_TR"
 
 echo
 if grep -qiE 'error|hata' "$TMP/sunucu.log"; then echo "Sunucu günlüğünde hata:"; sed 's/^/   /' "$TMP/sunucu.log" | head -20; fi

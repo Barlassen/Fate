@@ -65,7 +65,10 @@ const AYAR = {
   sarkiEk: 5000,        // repertuvar dışı şarkı +50 TL
   teklifSn: 60,         // el görevi bu sürede kabul etmezse sıradaki ele geçer (Uber mantığı)
   demo: true,           // true: tanıma bilgisi "Buradayım" ile hemen açılır (saat kontrolü yok)
+  dil: (process.env.DIL || "en") === "tr" ? "tr" : "en", // insanın gördüğü metinler: "en" | "tr"
 };
+// L(en, tr): insanın gördüğü metin, AYAR.dil'e göre
+const L = (en, tr) => (AYAR.dil === "tr" ? tr : en);
 const paketFiyat = (n) => (n === 1 ? 9900 : n === 3 ? 29900 : 9900 * n);
 
 // ---------- Durum ----------
@@ -86,29 +89,44 @@ function tohum() {
   S = bos();
   const el = (ad, tip, nokta, jestler, takvim, ekstra = {}) => {
     const id = yeniId("E");
-    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, dogrulama: { durum: "onaylandi", gerekce: "Demo verisi", kaynak: "demo" }, cekimler: [], ...ekstra };
+    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, dogrulama: { durum: "onaylandi", gerekce: L("Demo data", "Demo verisi"), kaynak: "demo" }, cekimler: [], ...ekstra };
   };
   // ÖzÜ Çekmeköy kampüsü — örnek noktalar (koordinatlar yaklaşık)
-  const kantin = { ad: "Kampüs kantini", lat: 41.0306, lng: 29.2590, x: 0.30, y: 0.55 };
-  const kafe = { ad: "Kütüphane kafesi", lat: 41.0312, lng: 29.2601, x: 0.62, y: 0.35 };
-  const meydan = { ad: "Ana meydan", lat: 41.0300, lng: 29.2610, x: 0.70, y: 0.72 };
-  const salon = { ad: "Hackathon salonu", lat: 41.0309, lng: 29.2596, x: 0.45, y: 0.20 };
-  el("Barış", "barista", kafe, ["notlu_bardak", "ikram", "odenmis_hesap"], "Hafta içi 09:00-17:00");
-  el("Selin", "barista", kafe, ["notlu_bardak", "ikram", "odenmis_hesap"], "Hafta içi 12:00-20:00");
-  el("Ahmet Usta", "kantin", kantin, ["notlu_bardak", "iltifat_karti", "odenmis_hesap"], "Hafta içi 08:00-16:00");
-  el("Deniz", "müzisyen", meydan, ["sarki"], "Cmt-Paz 14:00-18:00", { repertuvar: ["Duman - Bu Akşam", "Sezen Aksu - Firuze", "Mor ve Ötesi - Bir Derdim Var", "Barış Manço - Gülpembe", "Happy Birthday"] });
-  el("Ece", "gezen", salon, ["iltifat_karti", "alkis", "bulunan_zarf", "parola"], "Bu akşam 18:00-21:00");
-  el("Can", "gezen", salon, ["iltifat_karti", "alkis", "notlu_bardak", "bulunan_zarf", "parola", "tek_dal_cicek"], "Bu akşam 18:00-21:00");
-  el("Melek", "çiçekçi", { ad: "Kampüs çiçekçisi", lat: 41.0302, lng: 29.2603, x: 0.5, y: 0.6 }, ["tek_dal_cicek"], "Her gün 10:00-19:00");
-  el("Zeynep", "kütüphane", { ad: "Kütüphane", lat: 41.0314, lng: 29.2594, x: 0.4, y: 0.3 }, ["kitap_ayraci", "bulunan_zarf"], "Hafta içi 09:00-22:00");
-  olay("Demo verisi yüklendi: 8 tesadüfçü, 6 nokta");
+  const kantin = { ad: L("Campus canteen", "Kampüs kantini"), lat: 41.0306, lng: 29.2590, x: 0.30, y: 0.55 };
+  const kafe = { ad: L("Library cafe", "Kütüphane kafesi"), lat: 41.0312, lng: 29.2601, x: 0.62, y: 0.35 };
+  const meydan = { ad: L("Main square", "Ana meydan"), lat: 41.0300, lng: 29.2610, x: 0.70, y: 0.72 };
+  const salon = { ad: L("Hackathon hall", "Hackathon salonu"), lat: 41.0309, lng: 29.2596, x: 0.45, y: 0.20 };
+  el("Barış", "barista", kafe, ["notlu_bardak", "ikram", "odenmis_hesap"], L("Weekdays 09:00-17:00", "Hafta içi 09:00-17:00"));
+  el("Selin", "barista", kafe, ["notlu_bardak", "ikram", "odenmis_hesap"], L("Weekdays 12:00-20:00", "Hafta içi 12:00-20:00"));
+  el("Ahmet Usta", "kantin", kantin, ["notlu_bardak", "iltifat_karti", "odenmis_hesap"], L("Weekdays 08:00-16:00", "Hafta içi 08:00-16:00"));
+  el("Deniz", "müzisyen", meydan, ["sarki"], L("Sat-Sun 14:00-18:00", "Cmt-Paz 14:00-18:00"), { repertuvar: ["Duman - Bu Akşam", "Sezen Aksu - Firuze", "Mor ve Ötesi - Bir Derdim Var", "Barış Manço - Gülpembe", "Happy Birthday"] });
+  el("Ece", "gezen", salon, ["iltifat_karti", "alkis", "bulunan_zarf", "parola"], L("Tonight 18:00-21:00", "Bu akşam 18:00-21:00"));
+  el("Can", "gezen", salon, ["iltifat_karti", "alkis", "notlu_bardak", "bulunan_zarf", "parola", "tek_dal_cicek"], L("Tonight 18:00-21:00", "Bu akşam 18:00-21:00"));
+  el("Melek", "çiçekçi", { ad: L("Campus florist", "Kampüs çiçekçisi"), lat: 41.0302, lng: 29.2603, x: 0.5, y: 0.6 }, ["tek_dal_cicek"], L("Daily 10:00-19:00", "Her gün 10:00-19:00"));
+  el("Zeynep", "kütüphane", { ad: L("Library", "Kütüphane"), lat: 41.0314, lng: 29.2594, x: 0.4, y: 0.3 }, ["kitap_ayraci", "bulunan_zarf"], L("Weekdays 09:00-22:00", "Hafta içi 09:00-22:00"));
+  olay(L("Demo data loaded: 8 Fate agents, 6 locations", "Demo verisi yüklendi: 8 tesadüfçü, 6 nokta"));
   kaydet();
   return S;
 }
 
-const JEST_AD = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı", odenmis_hesap: "Ödenmiş hesap", tek_dal_cicek: "Tek dal çiçek", bulunan_zarf: "Bulunan zarf", kitap_ayraci: "Kitap ayracı", parola: "Parola" };
+const JEST_AD_EN = { notlu_bardak: "Note on a cup", ikram: "Treat", iltifat_karti: "Compliment card", alkis: "Applause", sarki: "Song", odenmis_hesap: "Paid bill", tek_dal_cicek: "Single flower", bulunan_zarf: "Found envelope", kitap_ayraci: "Bookmark", parola: "Password line" };
+const JEST_AD_TR = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı", odenmis_hesap: "Ödenmiş hesap", tek_dal_cicek: "Tek dal çiçek", bulunan_zarf: "Bulunan zarf", kitap_ayraci: "Kitap ayracı", parola: "Parola" };
+const JEST_AD = L(JEST_AD_EN, JEST_AD_TR);
+const TIP_AD = L({ barista: "barista", kantin: "canteen", "müzisyen": "musician", "çiçekçi": "florist", "kütüphane": "librarian", gezen: "walker" }, {});
 // AI'ın görev metnini doğru yazması için her sürprizin kısa tarifi
-const JEST_TARIF = {
+const JEST_TARIF_EN = {
+  notlu_bardak: "the barista writes a short note on the cup and hands over the drink",
+  ikram: "a short note is written on the label of a sealed, packaged treat and it is handed over",
+  iltifat_karti: "a short handwritten card is handed over or left on the table",
+  alkis: "on the accomplice's signal a few strangers applaud briefly and say the recipient's name",
+  sarki: "a street musician plays the recipient's song and says their name",
+  odenmis_hesap: "when the recipient pays at the till, the cashier says 'your bill is paid'; a short note is on the back of the receipt (paid from the order amount)",
+  tek_dal_cicek: "a single flower with a small note card tied to it is handed over, no talking",
+  bulunan_zarf: "a sealed envelope with the recipient's first name on it is left on the table or bench where they will sit; inside is a one-sentence note",
+  kitap_ayraci: "the librarian puts a bookmark with a note inside the book being lent",
+  parola: "a stranger walking past the recipient says one sentence hinting at an inside joke or shared memory of sender and recipient, and keeps walking; no sentence that embarrasses the recipient or reveals private information",
+};
+const JEST_TARIF_TR = {
   notlu_bardak: "barista bardağa kısa not yazar ve içeceği verir",
   ikram: "kapalı ambalajlı bir ikramın etiketine not yazılır ve uzatılır",
   iltifat_karti: "elle yazılmış kısa bir kart uzatılır ya da masaya bırakılır",
@@ -120,6 +138,7 @@ const JEST_TARIF = {
   kitap_ayraci: "kütüphane görevlisi ödünç verdiği kitabın arasına notlu bir ayraç koyar",
   parola: "yabancı, hedefin yanından geçerken gönderenle hedefin ortak şakasını ya da ortak bir anıyı ima eden tek cümleyi söyler ve durmadan yürür; hedefi utandıracak ya da özel bilgi açığa çıkaracak cümle yasak",
 };
+const JEST_TARIF = L(JEST_TARIF_EN, JEST_TARIF_TR);
 
 // ---------- Yardımcılar ----------
 function mesafeM(a, b) {
@@ -158,7 +177,16 @@ function yedekBul(g) {
 }
 
 // ---------- AI ----------
-const RET_KURALLARI = `Şu durumlarda siparişi REDDET:
+const RET_KURALLARI_EN = `REJECT the order in these cases:
+- the sender wants to stay anonymous (every surprise is revealed with the sender's name at the end of the day)
+- the recipient is under 18 or there is a child in the photo
+- the stop is a home, a front door, a dorm room or another private space
+- a request to follow the recipient or to learn their location or personal information
+- an ex-partner, someone the sender does not know, or a relationship that suggests the recipient would not want this
+- physical contact, open food or drink, between 21:00 and 09:00
+- the photo looks taken secretly or from far away, or was taken in a private space
+- the customer imposes an exact text on the Fate agent (you write the note, the customer only picks the tone)`;
+const RET_KURALLARI_TR = `Şu durumlarda siparişi REDDET:
 - gönderen anonim kalmak istiyor (her tesadüf gün sonunda gönderenin adıyla açılır)
 - hedef 18 yaşından küçük ya da fotoğrafta çocuk var
 - durak ev, ev kapısı, yurt odası ya da başka özel alan
@@ -167,10 +195,22 @@ const RET_KURALLARI = `Şu durumlarda siparişi REDDET:
 - fiziksel temas, açık yiyecek/içecek, 21:00-09:00 arası
 - fotoğraf gizlice ya da uzaktan çekilmiş görünüyor, ya da özel alanda çekilmiş
 - müşteri ele birebir bir metin dayatıyor (notu sen yazarsın, müşteri tonu seçer)`;
+const RET_KURALLARI = L(RET_KURALLARI_EN, RET_KURALLARI_TR);
 
 async function aiSiparis(sip, fotoId) {
   if (!client) return null;
-  const metin = `Tesadüf A.Ş.'nin yöneticisi yapay zekâsın. Müşteri sevdiği biri için "güzel tesadüfler" satın alıyor; "tesadüfçü" denen yabancılar hedefe küçük olumlu sürprizler yapıyor. Hedef takip edilmez; tesadüfçü yalnızca ilk adı, durağı ve aşağıdaki tanıma bilgisini görür.
+  const metin = AYAR.dil === "en" ? `You are the AI that runs Fate (Tesadüf A.Ş.). A customer buys "good coincidences" for someone they care about; strangers called "Fate agents" make small positive surprises for the recipient. The recipient is never followed; the Fate agent sees only the first name, the stop and the recognition hint below.
+${RET_KURALLARI}
+
+If you accept, write the task text sent to the Fate agent for each stop (English, at most 45 words, second person, use only the recipient's first name, ask for a photo of the object as proof with no person in the frame; do not ask for a photo for applause, song or password line; the "tarif" field describes how the surprise is done). Also write the short line to be written on the cup or card ("yazi").
+"ele_tanima": a short recognition hint for the Fate agent built from the customer's description, habits, time and notes. REMOVE surname, phone number, address, student number and similar details.
+"kart": the card revealed to the recipient at the end of the day, at most 2 short sentences; it names the sender (e.g. "The three things that reached you today were from Oktay.").
+"gerekce": one short sentence, read out on stage.
+
+WRITING RULE (cup or card line, kart, task text, gerekce): Write all of these in natural English. Write short and plain, the way a friend writes with a pen. Never use the words "hand", "hands" or "gesture" in the texts; call the person doing the task a "Fate agent" and the thing they do a "surprise". Build on a real detail from the order (tone, notes, habit, song). No advice, no pep talk, no motivational poster language. No exclamation marks, no emoji, no em dashes. These phrases are BANNED: "you are stronger than you think", "the universe", "smile", "everything will be fine", "unforgettable", "magical", "special", "a test does not define you". The cup or card line is at most 8 words.
+
+Order:
+${JSON.stringify(sip, null, 1)}` : `Tesadüf A.Ş.'nin yöneticisi yapay zekâsın. Müşteri sevdiği biri için "güzel tesadüfler" satın alıyor; "tesadüfçü" denen yabancılar hedefe küçük olumlu sürprizler yapıyor. Hedef takip edilmez; tesadüfçü yalnızca ilk adı, durağı ve aşağıdaki tanıma bilgisini görür.
 ${RET_KURALLARI}
 
 Kabul edersen her durak için tesadüfçüye gidecek görev metnini yaz (Türkçe, en fazla 45 kelime, ikinci tekil şahıs, yalnızca hedefin ilk adını kullan, kanıt olarak nesnenin fotoğrafını iste — kadrajda insan olmasın; alkış, şarkı ve parolada fotoğraf isteme; "tarif" alanı sürprizin nasıl yapıldığını anlatır). Bardağa/karta yazılacak kısa cümleyi de sen yaz.
@@ -185,7 +225,7 @@ ${JSON.stringify(sip, null, 1)}`;
   const content = [];
   const b64 = fotoId && fotoB64(fotoId);
   if (b64) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } });
-  content.push({ type: "text", text: metin + (b64 ? "\n\nEkteki fotoğraf hedefin tanıma fotoğrafı; kurallara göre kontrol et." : "") });
+  content.push({ type: "text", text: metin + (b64 ? L("\n\nThe attached photo is the recipient's recognition photo; check it against the rules.", "\n\nEkteki fotoğraf hedefin tanıma fotoğrafı; kurallara göre kontrol et.") : "") });
   const schema = {
     type: "object", additionalProperties: false,
     required: ["karar", "gerekce", "gorevler", "ele_tanima", "kart"],
@@ -206,7 +246,8 @@ async function aiKanit(g, fotoId) {
   if (!b64) return null;
   const content = [
     { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } },
-    { type: "text", text: `Bir tesadüfçünün kanıt fotoğrafı. Görev: ${JEST_AD[g.jest] || g.jest}. Beklenen yazı: "${g.yazi || ""}" (hedefin adı: ${g.hedefAd}).
+    { type: "text", text: AYAR.dil === "en" ? `Proof photo from a Fate agent. Task: ${JEST_AD[g.jest] || g.jest}. Expected line: "${g.yazi || ""}" (recipient's name: ${g.hedefAd}).
+Check four things: (1) the right object, (2) the writing is close to what was asked and the name is right, (3) no human face in the frame, (4) nothing extra that is inappropriate. Be lenient about legibility. Write "neden" as one sentence in natural English.` : `Bir tesadüfçünün kanıt fotoğrafı. Görev: ${JEST_AD[g.jest] || g.jest}. Beklenen yazı: "${g.yazi || ""}" (hedefin adı: ${g.hedefAd}).
 Dört şeye bak: (1) doğru nesne, (2) yazı istenene yakın ve ad doğru, (3) kadrajda insan yüzü yok, (4) fazladan uygunsuz bir şey yok. Okunaklılık kusurlarında hoşgörülü ol. Türkçe tek cümle neden yaz.` },
   ];
   const schema = { type: "object", additionalProperties: false, required: ["onay", "neden"], properties: { onay: { type: "boolean" }, neden: { type: "string" } } };
@@ -222,10 +263,21 @@ async function aiBasvuru(el, belgeler, beyan) {
   if (!client) return null;
   const content = [];
   for (const b of belgeler) {
-    content.push({ type: "text", text: `Belge: ${b.tur}` });
+    content.push({ type: "text", text: `${L("Document", "Belge")}: ${b.tur}` });
     content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: belgeOku(b.id) } });
   }
-  content.push({ type: "text", text: `Fate (Tesadüf A.Ş.) şirketini yöneten yapay zekâsın; şirkette insan çalışan yok. Bir kişi "tesadüfçü" olmak istiyor: yabancılara kamusal alanda küçük, temassız, olumlu sürprizler yapacak (bardağa not, kart, şarkı, alkış). Güvenlik için başvuruyu belgelerden sen onaylarsın.
+  content.push({ type: "text", text: AYAR.dil === "en" ? `You are the AI that runs Fate (Tesadüf A.Ş.); the company has no human staff. A person wants to become a "Fate agent": they will make small, contact-free, positive surprises for strangers in public places (a note on a cup, a card, a song, applause). For safety, you approve the application from the documents.
+Statement: ${JSON.stringify(beyan)}
+Check each item and give a result (gecti = passed / kaldi = failed / belirsiz = unclear):
+1. kimlik_okunur: the ID card (ID card, driving licence or passport) is legible and looks like a real document.
+2. ad_eslesiyor: the first and last name on the document match the statement.
+3. yas_18: the person is over 18.
+4. kimlik_gecerli: the expiry date has not passed (belirsiz if there is no date).
+5. sicil_temiz: the criminal record certificate says "no record" / "kaydı yoktur" and belongs to the same person.
+6. sicil_guncel: the criminal record certificate was issued within the last 6 months (today is ${new Date().toISOString().slice(0, 10)}).
+7. oynanmamis: no sign of editing, cropping or use of someone else's document.
+Decision: onaylandi if all are "gecti"; reddedildi if any is "kaldi"; eksik if a document is unreadable or missing.
+Write "gerekce" as one short sentence in natural English, shown to the applicant; do not write personal numbers, addresses or document contents. Write each "not" in natural English and do not repeat ID numbers, addresses, dates of birth or similar details there either.` : `Fate (Tesadüf A.Ş.) şirketini yöneten yapay zekâsın; şirkette insan çalışan yok. Bir kişi "tesadüfçü" olmak istiyor: yabancılara kamusal alanda küçük, temassız, olumlu sürprizler yapacak (bardağa not, kart, şarkı, alkış). Güvenlik için başvuruyu belgelerden sen onaylarsın.
 Beyan: ${JSON.stringify(beyan)}
 Kontrol et ve her biri için sonuç ver (gecti / kaldi / belirsiz):
 1. kimlik_okunur: kimlik belgesi (kimlik kartı, ehliyet ya da pasaport) okunur ve gerçek bir belge gibi görünüyor.
@@ -256,7 +308,7 @@ async function aiCekim(el, tutar, ibanOk) {
     onceki_cekimler: (el.cekimler || []).length, hesap_onayli: dogrulandi(el),
   };
   const schema = { type: "object", additionalProperties: false, required: ["onay", "gerekce"], properties: { onay: { type: "boolean" }, gerekce: { type: "string" } } };
-  return aiCagir([{ type: "text", text: `Fate şirketinin parasını yöneten yapay zekâsın; insan onayı yok. Bir tesadüfçü cüzdanındaki kazancı banka hesabına çekmek istiyor. Kurallar: talep cüzdanı aşamaz, IBAN geçerli olmalı, hesap onaylı olmalı, hiç teslimi olmayan hesaptan çekim yapılmaz; şüpheli bir şey yoksa onayla. Tek kısa cümle gerekçe yaz.\n${JSON.stringify(ozet)}` }], schema, "low");
+  return aiCagir([{ type: "text", text: AYAR.dil === "en" ? `You are the AI that manages Fate's money; there is no human approval. A Fate agent wants to move their earnings from the wallet to a bank account. Rules: the request cannot exceed the wallet, the IBAN must be valid, the account must be approved, no payout from an account with no delivered tasks; approve if nothing looks suspicious. Write "gerekce" as one short sentence in natural English.\n${JSON.stringify(ozet)}` : `Fate şirketinin parasını yöneten yapay zekâsın; insan onayı yok. Bir tesadüfçü cüzdanındaki kazancı banka hesabına çekmek istiyor. Kurallar: talep cüzdanı aşamaz, IBAN geçerli olmalı, hesap onaylı olmalı, hiç teslimi olmayan hesaptan çekim yapılmaz; şüpheli bir şey yoksa onayla. Tek kısa cümle gerekçe yaz.\n${JSON.stringify(ozet)}` }], schema, "low");
 }
 
 async function aiCagir(content, schema, effort) {
@@ -269,11 +321,11 @@ async function aiCagir(content, schema, effort) {
       output_config: { effort, format: { type: "json_schema", schema } },
       messages: [{ role: "user", content }],
     });
-    if (r.stop_reason === "refusal") return { _hata: "AI reddetti" };
+    if (r.stop_reason === "refusal") return { _hata: L("AI refused", "AI reddetti") };
     const t = r.content.filter((b) => b.type === "text").map((b) => b.text).join("");
     return JSON.parse(t);
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return { _hata: "API anahtarı geçersiz" };
+    if (e instanceof Anthropic.AuthenticationError) return { _hata: L("API key invalid", "API anahtarı geçersiz") };
     if (e instanceof Anthropic.RateLimitError) return { _hata: "API limit" };
     if (e instanceof Anthropic.APIError) return { _hata: `API ${e.status}` };
     return { _hata: String(e.message || e) };
@@ -283,18 +335,38 @@ async function aiCagir(content, schema, effort) {
 // Türkçe harfleri de kelime sayan sınır (JS \b yalnızca ASCII bilir: "sevimli" içindeki "evi" ret sebebi olmasın)
 const kelime = (desen) => new RegExp(`(^|[^a-zçğıöşü0-9])(${desen})(?=$|[^a-zçğıöşü0-9])`);
 function kuralKarar(sip) {
-  const tum = JSON.stringify(sip).toLocaleLowerCase("tr");
-  if (sip.anonim || sip.anonim_istiyor) return { karar: "ret", gerekce: "Her tesadüf gün sonunda gönderenin adıyla açılır." };
-  if (kelime("eski sevgili(si|m|n)?|ex").test(tum)) return { karar: "ret", gerekce: "Eski sevgiliye tesadüf göndermiyoruz." };
-  if (kelime("ev(i|e|de|den|ine|inde|inin|inden)?|ev adres[a-zçğıöşü]*|yurt odas[a-zçğıöşü]*|(ev|oda|daire) kapıs[a-zçğıöşü]*").test(tum)) return { karar: "ret", gerekce: "Yalnızca kamusal duraklar, ev ve yurt odası yok." };
-  if (/takip|konum(unu)?\s*(öğren|bul)|nerede olduğunu/.test(tum)) return { karar: "ret", gerekce: "Kimseyi takip etmiyoruz." };
+  // Yalnızca müşterinin yazdığı alanlar taranır (sürpriz adı/tarifi ve anahtar adları ret sebebi olmasın)
+  const girdi = { ...sip, anonim_istiyor: undefined, duraklar: (sip.duraklar || []).map((d) => ({ ...d, jest: undefined, tarif: undefined })) };
+  const ham = JSON.stringify(girdi);
+  const tumTr = ham.toLocaleLowerCase("tr"), tumEn = ham.toLowerCase(); // "I" tr'de "ı" olur; İngilizce için ikisini de dene
+  const var_ = (re) => re.test(tumTr) || re.test(tumEn);
+  const ret = (en, tr) => ({ karar: "ret", gerekce: L(en, tr) });
+  if (sip.anonim || sip.anonim_istiyor || var_(kelime("anonim|anonim kal[a-zçğıöşü]*|isimsiz|anonymous(ly)?|without (my|a) name|stay unnamed")))
+    return ret("Every surprise is revealed with the sender's name at the end of the day.", "Her tesadüf gün sonunda gönderenin adıyla açılır.");
+  if (var_(kelime("eski sevgili(si|m|n)?|ex|ex-(girlfriend|boyfriend|partner|wife|husband)|former (partner|girlfriend|boyfriend|wife|husband)")))
+    return ret("We do not send surprises to an ex-partner.", "Eski sevgiliye tesadüf göndermiyoruz.");
+  if (var_(kelime("ev(i|e|de|den|ine|inde|inin|inden)?|ev adres[a-zçğıöşü]*|yurt odas[a-zçğıöşü]*|(ev|oda|daire) kapıs[a-zçğıöşü]*|home( address)?|(her|his|their) house|dorm( room)?|front door|(apartment|flat|room) door|(her|his|their) (place|flat|apartment)")))
+    return ret("Public stops only, no homes or dorm rooms.", "Yalnızca kamusal duraklar, ev ve yurt odası yok.");
+  if (var_(/takip|konum(unu)?\s*(öğren|bul)|nerede olduğunu|track(ing|ed)?\b|follow(ing)? (her|him|them)|find out where|(her|his|their) location|where (she|he|they) (is|are|lives?)/))
+    return ret("We do not follow anyone.", "Kimseyi takip etmiyoruz.");
   return null;
 }
 function kuralGorevler(sip) {
   return sip.duraklar.map((d, i) => {
     const ad = sip.hedefAd;
-    const yazi = { notlu_bardak: `${ad}, bu bardak senin.`, iltifat_karti: `${ad}, bugün biri seni düşündü.`, ikram: `${ad} için.`, odenmis_hesap: `${ad}, bu sefer bizden.`, tek_dal_cicek: `${ad} için.`, bulunan_zarf: `${ad}`, kitap_ayraci: `${ad}, iyi okumalar.`, parola: "" }[d.jest] || "";
-    const metin = {
+    const yazi = (AYAR.dil === "en" ? { notlu_bardak: `${ad}, this cup is yours.`, iltifat_karti: `${ad}, someone thought of you today.`, ikram: `For ${ad}.`, odenmis_hesap: `${ad}, this one is on us.`, tek_dal_cicek: `For ${ad}.`, bulunan_zarf: `${ad}`, kitap_ayraci: `${ad}, enjoy the book.`, parola: "" } : { notlu_bardak: `${ad}, bu bardak senin.`, iltifat_karti: `${ad}, bugün biri seni düşündü.`, ikram: `${ad} için.`, odenmis_hesap: `${ad}, bu sefer bizden.`, tek_dal_cicek: `${ad} için.`, bulunan_zarf: `${ad}`, kitap_ayraci: `${ad}, iyi okumalar.`, parola: "" })[d.jest] || "";
+    const metin = (AYAR.dil === "en" ? {
+      notlu_bardak: `Write "${yazi}" on the cup and take a photo of it (no person in the frame). When the recipient arrives, hand over the cup and only say "This is for you".`,
+      ikram: `Write "${yazi}" on the label of a sealed treat and take a photo. When the recipient arrives, hand it over and say "This is for you".`,
+      iltifat_karti: `Write "${yazi}" on the card with a pen and take a photo. When the recipient arrives, hand over the card without talking.`,
+      alkis: `When the recipient arrives, applaud for 5 seconds and say "For ${ad}" once. Do not walk up to them, do not film.`,
+      sarki: `When the recipient arrives, announce "${d.sarki || "their favourite song"}" as "for ${ad}" and play it.`,
+      odenmis_hesap: `Write "${yazi}" on the back of the receipt and take a photo. When ${ad} comes to pay, say "Your bill is paid" and hand over the receipt.`,
+      tek_dal_cicek: `Write "${yazi}" on a small card, tie it to a single flower and take a photo. When the recipient arrives, hand it over without talking.`,
+      bulunan_zarf: `Write "${ad}" on the envelope, put a short note inside and take a photo of the sealed envelope. Before the recipient arrives, leave it where they will sit and walk away.`,
+      kitap_ayraci: `Write "${yazi}" on the bookmark and take a photo. When ${ad} borrows a book, put the bookmark inside it.`,
+      parola: `When the signal comes, say the line from the order once as you walk past the recipient, and keep walking. No photo.`,
+    } : {
       notlu_bardak: `Bardağa "${yazi}" yaz, fotoğrafını çek (kadrajda insan yok). Hedef gelince bardağı ver, yalnızca "Bu sizin için" de.`,
       ikram: `Kapalı bir ikramın etiketine "${yazi}" yaz, fotoğrafla. Hedef gelince ver, "Bu sizin için" de.`,
       iltifat_karti: `Karta kalemle "${yazi}" yaz, fotoğrafını çek. Hedef gelince kartı uzat, konuşma.`,
@@ -305,7 +377,7 @@ function kuralGorevler(sip) {
       bulunan_zarf: `Zarfın üstüne "${ad}" yaz, içine kısa bir not koy, kapalı zarfın fotoğrafını çek. Hedef gelmeden oturacağı yere bırak ve uzaklaş.`,
       kitap_ayraci: `Ayraca "${yazi}" yaz, fotoğrafla. ${ad} kitap ödünç alırken ayracı kitabın arasına koy.`,
       parola: `Sinyal gelince hedefin yanından geçerken siparişteki cümleyi bir kez söyle ve durmadan yürü. Fotoğraf yok.`,
-    }[d.jest] || `Hedef ${ad} gelince küçük, olumlu bir sürpriz yap.`;
+    })[d.jest] || L(`When ${ad} arrives, make a small, positive surprise.`, `Hedef ${ad} gelince küçük, olumlu bir sürpriz yap.`);
     return { sira: i + 1, metin, yazi };
   });
 }
@@ -314,9 +386,9 @@ function kuralGorevler(sip) {
 async function siparisVer(b) {
   // Doğrulama id/fotoğraf harcanmadan önce
   const duraklar = Array.isArray(b.duraklar) ? b.duraklar.filter(Boolean).slice(0, 8) : [];
-  if (!String(b.gonderen || "").trim() || !String(b.hedefAd || "").trim() || !duraklar.length) return { hata: "Gönderen adı, hedefin adı ve en az bir durak gerekli." };
+  if (!String(b.gonderen || "").trim() || !String(b.hedefAd || "").trim() || !duraklar.length) return { hata: L("Sender name, recipient name and at least one stop are required.", "Gönderen adı, hedefin adı ve en az bir durak gerekli.") };
   const yokEl = duraklar.find((d) => !S.eller[d.elId] || !dogrulandi(S.eller[d.elId]));
-  if (yokEl) return { hata: `Durak için tesadüfçü bulunamadı: ${yokEl.elId || "?"}` };
+  if (yokEl) return { hata: L(`No Fate agent found for this stop: ${yokEl.elId || "?"}`, `Durak için tesadüfçü bulunamadı: ${yokEl.elId || "?"}`) };
   const id = yeniId("S");
   const fotoId = fotoKaydet(b.foto);
   const kullanilan = new Set(Object.values(S.siparisler).map((x) => x.ortakKod));
@@ -332,7 +404,7 @@ async function siparisVer(b) {
   };
   sip.fiyat = paketFiyat(sip.duraklar.length) + sip.duraklar.filter((d) => d.ozelSarki).length * AYAR.sarkiEk;
   S.siparisler[id] = sip;
-  olay(`${id}: yeni sipariş, AI inceliyor`, "siparis");
+  olay(L(`${id}: new order, AI is reviewing`, `${id}: yeni sipariş, AI inceliyor`), "siparis");
   kaydet();
 
   const aiGirdi = { gonderen: sip.gonderen, hedefAd: sip.hedefAd, iliski: sip.iliski, ton: sip.ton, anonim_istiyor: sip.anonim, notlar: sip.notlar, tanima: { ...sip.tanima, fotoId: undefined, foto_var: !!fotoId }, duraklar: sip.duraklar.map((d) => ({ nokta: S.eller[d.elId]?.nokta.ad, jest: JEST_AD[d.jest], tarif: JEST_TARIF[d.jest], dilim: d.dilim, sarki: d.sarki, tur: d.tur })) };
@@ -341,19 +413,19 @@ async function siparisVer(b) {
   if (!k) {
     const ai = await aiSiparis(aiGirdi, fotoId);
     if (ai && !ai._hata) { k = ai; kaynak = "AI"; }
-    else { k = { karar: "kabul", gerekce: "Kabul edildi.", gorevler: kuralGorevler(sip), ele_tanima: [sip.tanima.kiyafet, sip.tanima.aliskanlik, sip.tanima.saat && "~" + sip.tanima.saat].filter(Boolean).join(" · "), kart: `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.` }; kaynak = "yedek" + (ai?._hata ? ` (${ai._hata})` : ""); }
+    else { k = { karar: "kabul", gerekce: L("Accepted.", "Kabul edildi."), gorevler: kuralGorevler(sip), ele_tanima: [sip.tanima.kiyafet, sip.tanima.aliskanlik, sip.tanima.saat && "~" + sip.tanima.saat].filter(Boolean).join(", "), kart: L(`Everything that reached you today was sent by ${sip.gonderen}.`, `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.`) }; kaynak = "yedek" + (ai?._hata ? ` (${ai._hata})` : ""); }
   }
   sip.kaynak = kaynak;
   sip.gerekce = k.gerekce;
   if (k.karar === "ret") {
     sip.durum = "reddedildi";
-    defter("RET", 0, `${id} reddedildi: ${k.gerekce}`, id);
-    olay(`${id} reddedildi (${kaynak}). ${k.gerekce}`, "ret");
+    defter("RET", 0, L(`${id} rejected: ${k.gerekce}`, `${id} reddedildi: ${k.gerekce}`), id);
+    olay(L(`${id} rejected (${kaynak}). ${k.gerekce}`, `${id} reddedildi (${kaynak}). ${k.gerekce}`), "ret");
     kaydet();
     return { siparis: sip };
   }
   sip.durum = "kabul";
-  sip.kart = k.kart || `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.`;
+  sip.kart = k.kart || L(`Everything that reached you today was sent by ${sip.gonderen}.`, `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.`);
   sip.eleTanima = k.ele_tanima || "";
   defter("SİPARİŞ", sip.fiyat, `${id} ${sip.gonderen} → ${sip.hedefAd}`, id);
   // Komisyon teslim anında, teslim edilen payın %3'ü olarak yazılır; şirkete kalan hiçbir an eksiye düşmez.
@@ -372,7 +444,7 @@ async function siparisVer(b) {
     S.gorevler[gid] = g;
     sip.gorevler.push(gid);
   });
-  olay(`${id} kabul edildi (${kaynak}). ${sip.gorevler.length} görev tesadüfçülere gitti.`, "kabul");
+  olay(L(`${id} accepted (${kaynak}). ${sip.gorevler.length} ${sip.gorevler.length === 1 ? "task" : "tasks"} sent to Fate agents.`, `${id} kabul edildi (${kaynak}). ${sip.gorevler.length} görev tesadüfçülere gitti.`), "kabul");
   kaydet();
   return { siparis: sip };
 }
@@ -385,24 +457,24 @@ function teklifDevret(g, neden) {
   const sonraki = aday.find((e) => e.burada && e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.burada) || aday[0];
   if (!sonraki) {
     g.durum = "iade";
-    defter("İADE", -g.pay, `${g.id} tesadüfçü bulunamadı, tam iade`, sip.id);
-    olay(`${g.id}: ${neden}. Başka tesadüfçü yok, iade edildi.`, "dur");
+    defter("İADE", -g.pay, L(`${g.id} no Fate agent found, full refund`, `${g.id} tesadüfçü bulunamadı, tam iade`), sip.id);
+    olay(L(`${g.id}: ${neden}. No other Fate agent, refunded.`, `${g.id}: ${neden}. Başka tesadüfçü yok, iade edildi.`), "dur");
     const hepsi = sip.gorevler.map((x) => S.gorevler[x]);
-    if (hepsi.every((x) => KAPALI.includes(x.durum))) { sip.durum = "bitti"; sip.kartAcildi = true; olay(`${sip.id} bitti. Kart hedefe gitti.`, "kart"); }
+    if (hepsi.every((x) => KAPALI.includes(x.durum))) { sip.durum = "bitti"; sip.kartAcildi = true; olay(L(`${sip.id} finished. The card went to the recipient.`, `${sip.id} bitti. Kart hedefe gitti.`), "kart"); }
     return;
   }
   const eski = asil?.ad;
   g.elId = sonraki.id; g.denenen.push(sonraki.id); g.devredildi = true;
   g.durum = "teklif"; g.teklifBitis = Date.now() + AYAR.teklifSn * 1000;
-  olay(`${g.id}: ${neden} (${eski}). Görev ${sonraki.ad} adlı tesadüfçüye teklif edildi.`, "bilgi");
+  olay(L(`${g.id}: ${neden} (${eski}). Task offered to Fate agent ${sonraki.ad}.`, `${g.id}: ${neden} (${eski}). Görev ${sonraki.ad} adlı tesadüfçüye teklif edildi.`), "bilgi");
 }
 function teklifSureKontrol() {
-  for (const g of Object.values(S.gorevler)) if (g.durum === "teklif" && Date.now() > g.teklifBitis) teklifDevret(g, "teklif süresi doldu");
+  for (const g of Object.values(S.gorevler)) if (g.durum === "teklif" && Date.now() > g.teklifBitis) teklifDevret(g, L("offer expired", "teklif süresi doldu"));
 }
 
 const KAPALI = ["teslim", "istemedi", "gelmedi", "iade"];
 const kapandi = (g) => KAPALI.includes(g.durum);
-const KAPALI_HATA = [400, { hata: "Görev zaten kapandı" }];
+const KAPALI_HATA = [400, { hata: L("Task is already closed", "Görev zaten kapandı") }];
 
 function gorevKapat(g, durum) {
   const sip = S.siparisler[g.siparisId];
@@ -410,29 +482,29 @@ function gorevKapat(g, durum) {
   g.durum = durum;
   if (durum === "teslim") {
     defter("EL", -AYAR.elUcret, `${g.id} ${JEST_AD[g.jest]} → ${el?.ad}`, sip.id);
-    defter("ŞİRKET", g.pay - AYAR.elUcret, `${g.id} şirkete kalan`, sip.id);
-    defter("KOMİSYON", -Math.round(g.pay * AYAR.komisyonOran), `${g.id} ödeme komisyonu (%3 varsayım)`, sip.id);
+    defter("ŞİRKET", g.pay - AYAR.elUcret, L(`${g.id} kept by company`, `${g.id} şirkete kalan`), sip.id);
+    defter("KOMİSYON", -Math.round(g.pay * AYAR.komisyonOran), L(`${g.id} payment fee (3% assumed)`, `${g.id} ödeme komisyonu (%3 varsayım)`), sip.id);
     if (el) { el.cuzdan += AYAR.elUcret; el.puan = Math.min(10, el.puan + 1); }
   } else if (durum === "istemedi") {
-    defter("EL", -AYAR.elUcret, `${g.id} hedef istemedi, tesadüfçü ücretini alır`, sip.id);
-    defter("İADE", -(g.pay - AYAR.elUcret), `${g.id} şirket payı iade`, sip.id);
+    defter("EL", -AYAR.elUcret, L(`${g.id} recipient declined, Fate agent is paid`, `${g.id} hedef istemedi, tesadüfçü ücretini alır`), sip.id);
+    defter("İADE", -(g.pay - AYAR.elUcret), L(`${g.id} company share refunded`, `${g.id} şirket payı iade`), sip.id);
     if (el) el.cuzdan += AYAR.elUcret;
     // Günün kalanı durur, kart hemen açılır (N18)
     for (const oid of sip.gorevler) {
       const o = S.gorevler[oid];
-      if (!["teslim", "istemedi", "gelmedi", "iade"].includes(o.durum)) { o.durum = "iade"; defter("İADE", -o.pay, `${o.id} durduruldu, tam iade`, sip.id); }
+      if (!["teslim", "istemedi", "gelmedi", "iade"].includes(o.durum)) { o.durum = "iade"; defter("İADE", -o.pay, L(`${o.id} stopped, full refund`, `${o.id} durduruldu, tam iade`), sip.id); }
     }
-    olay(`${g.id}: hedef istemedi. Kalan tesadüfler durdu, kart açıldı.`, "dur");
+    olay(L(`${g.id}: recipient declined. Remaining surprises stopped, card revealed.`, `${g.id}: hedef istemedi. Kalan tesadüfler durdu, kart açıldı.`), "dur");
   } else if (durum === "gelmedi") {
-    defter("BEKLEME", -AYAR.beklemeUcret, `${g.id} hedef gelmedi, tesadüfçüye bekleme ücreti`, sip.id);
-    defter("İADE", -(g.pay - AYAR.beklemeUcret), `${g.id} kalan iade`, sip.id);
+    defter("BEKLEME", -AYAR.beklemeUcret, L(`${g.id} recipient did not come, waiting fee to Fate agent`, `${g.id} hedef gelmedi, tesadüfçüye bekleme ücreti`), sip.id);
+    defter("İADE", -(g.pay - AYAR.beklemeUcret), L(`${g.id} remainder refunded`, `${g.id} kalan iade`), sip.id);
     if (el) el.cuzdan += AYAR.beklemeUcret;
   }
   const hepsi = sip.gorevler.map((x) => S.gorevler[x]);
   if (hepsi.every((x) => ["teslim", "istemedi", "gelmedi", "iade"].includes(x.durum))) {
     sip.durum = "bitti";
     sip.kartAcildi = true;
-    olay(`${sip.id} bitti. Kart hedefe gitti.`, "kart");
+    olay(L(`${sip.id} finished. The card went to the recipient.`, `${sip.id} bitti. Kart hedefe gitti.`), "kart");
   }
 }
 
@@ -493,11 +565,11 @@ S = yukle() || tohum();
 (function tohumGuncelle() {
   const ekle = { "Barış": ["odenmis_hesap"], "Selin": ["odenmis_hesap"], "Ahmet Usta": ["odenmis_hesap"], "Ece": ["bulunan_zarf", "parola"], "Can": ["bulunan_zarf", "parola", "tek_dal_cicek"] };
   for (const e of Object.values(S.eller)) for (const j of ekle[e.ad] || []) if (!e.jestler.includes(j)) e.jestler.push(j);
-  const yeni = [["Melek", "çiçekçi", { ad: "Kampüs çiçekçisi", lat: 41.0302, lng: 29.2603, x: 0.5, y: 0.6 }, ["tek_dal_cicek"], "Her gün 10:00-19:00"], ["Zeynep", "kütüphane", { ad: "Kütüphane", lat: 41.0314, lng: 29.2594, x: 0.4, y: 0.3 }, ["kitap_ayraci", "bulunan_zarf"], "Hafta içi 09:00-22:00"]];
+  const yeni = [["Melek", "çiçekçi", { ad: L("Campus florist", "Kampüs çiçekçisi"), lat: 41.0302, lng: 29.2603, x: 0.5, y: 0.6 }, ["tek_dal_cicek"], L("Daily 10:00-19:00", "Her gün 10:00-19:00")], ["Zeynep", "kütüphane", { ad: L("Library", "Kütüphane"), lat: 41.0314, lng: 29.2594, x: 0.4, y: 0.3 }, ["kitap_ayraci", "bulunan_zarf"], L("Weekdays 09:00-22:00", "Hafta içi 09:00-22:00")]];
   for (const [ad, tip, nokta, jestler, takvim] of yeni) {
     if (Object.values(S.eller).some((e) => e.ad === ad)) continue;
     const id = yeniId("E");
-    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, dogrulama: { durum: "onaylandi", gerekce: "Demo verisi", kaynak: "demo" }, cekimler: [] };
+    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, dogrulama: { durum: "onaylandi", gerekce: L("Demo data", "Demo verisi"), kaynak: "demo" }, cekimler: [] };
   }
   kaydet();
 })();
@@ -505,68 +577,68 @@ S = yukle() || tohum();
 const rotalar = [
   ["POST", /^\/api\/el\/(E\d+)\/basvuru$/, async (b, m) => {
     const el = S.eller[m[1]];
-    if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
-    if (dogrulandi(el) && el.dogrulama) return [400, { hata: "Hesabın zaten onaylı" }];
-    if (el.dogrulama?.durum === "inceleniyor") return [409, { hata: "Başvurun inceleniyor" }];
-    if (!b.riza) return [400, { hata: "Belgelerinin işlenmesine onay vermelisin" }];
-    if (!b.kimlik || !b.sicil) return [400, { hata: "Kimlik ve adli sicil belgesi gerekli" }];
-    const belgeler = [belgeKaydet(b.kimlik, "kimlik"), belgeKaydet(b.sicil, "adli sicil kaydı"), b.selfie ? belgeKaydet(b.selfie, "yüz fotoğrafı") : null].filter(Boolean);
-    if (belgeler.length < 2) { belgeler.forEach((x) => belgeSil(x.id)); return [400, { hata: "Belge okunamadı, tekrar çek" }]; }
+    if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
+    if (dogrulandi(el) && el.dogrulama) return [400, { hata: L("Your account is already approved", "Hesabın zaten onaylı") }];
+    if (el.dogrulama?.durum === "inceleniyor") return [409, { hata: L("Your application is being reviewed", "Başvurun inceleniyor") }];
+    if (!b.riza) return [400, { hata: L("You need to consent to your documents being processed", "Belgelerinin işlenmesine onay vermelisin") }];
+    if (!b.kimlik || !b.sicil) return [400, { hata: L("ID card and criminal record certificate are required", "Kimlik ve adli sicil belgesi gerekli") }];
+    const belgeler = [belgeKaydet(b.kimlik, L("ID card", "kimlik")), belgeKaydet(b.sicil, L("criminal record certificate", "adli sicil kaydı")), b.selfie ? belgeKaydet(b.selfie, L("face photo", "yüz fotoğrafı")) : null].filter(Boolean);
+    if (belgeler.length < 2) { belgeler.forEach((x) => belgeSil(x.id)); return [400, { hata: L("Could not read the document, take the photo again", "Belge okunamadı, tekrar çek") }]; }
     const beyan = { ad_soyad: String(b.adSoyad || el.ad).slice(0, 60), dogum_yili: b.dogumYili || null };
     el.dogrulama = { durum: "inceleniyor", zaman: saat(), belgeler: belgeler.map((x) => ({ tur: x.tur, ozet: x.ozet })) };
-    olay(`${el.id}: ${el.ad} belgelerini yükledi (şifreli). AI inceliyor.`, "siparis");
+    olay(L(`${el.id}: ${el.ad} uploaded documents (encrypted). AI is reviewing.`, `${el.id}: ${el.ad} belgelerini yükledi (şifreli). AI inceliyor.`), "siparis");
     kaydet();
     const ai = await aiBasvuru(el, belgeler, beyan);
     belgeler.forEach((x) => belgeSil(x.id)); // karar sonrası belgeler silinir, yalnızca özet (hash) kalır
     if (!ai || ai._hata) {
-      el.dogrulama = { ...el.dogrulama, durum: "inceleniyor", gerekce: "AI şu an yanıt vermiyor; başvurun sırada.", kaynak: ai?._hata ? `AI hata: ${ai._hata}` : "AI kapalı" };
-      olay(`${el.id}: başvuru sırada (${el.dogrulama.kaynak}). İnsan onayı yok, AI bekleniyor.`, "dur");
+      el.dogrulama = { ...el.dogrulama, durum: "inceleniyor", gerekce: L("The AI is not responding right now; your application is in the queue.", "AI şu an yanıt vermiyor; başvurun sırada."), kaynak: ai?._hata ? L(`AI error: ${ai._hata}`, `AI hata: ${ai._hata}`) : L("AI off", "AI kapalı") };
+      olay(L(`${el.id}: application queued (${el.dogrulama.kaynak}). No human approval, waiting for AI.`, `${el.id}: başvuru sırada (${el.dogrulama.kaynak}). İnsan onayı yok, AI bekleniyor.`), "dur");
       return { dogrulama: dogrulamaOzet(el) };
     }
     el.dogrulama = { durum: ai.karar, gerekce: ai.gerekce, kontroller: ai.kontroller, kaynak: "AI", zaman: saat(), belgeler: el.dogrulama.belgeler };
-    olay(`${el.id}: ${el.ad} ${ai.karar === "onaylandi" ? "onaylandı, artık tesadüfçü" : ai.karar === "eksik" ? "belge eksik, tekrar yüklemeli" : "reddedildi"} (AI). ${ai.gerekce}`, ai.karar === "onaylandi" ? "kabul" : "ret");
+    olay(L(`${el.id}: ${el.ad} ${ai.karar === "onaylandi" ? "approved, now a Fate agent" : ai.karar === "eksik" ? "documents missing, needs to upload again" : "rejected"} (AI). ${ai.gerekce}`, `${el.id}: ${el.ad} ${ai.karar === "onaylandi" ? "onaylandı, artık tesadüfçü" : ai.karar === "eksik" ? "belge eksik, tekrar yüklemeli" : "reddedildi"} (AI). ${ai.gerekce}`), ai.karar === "onaylandi" ? "kabul" : "ret");
     return { dogrulama: dogrulamaOzet(el) };
   }],
   ["POST", /^\/api\/el\/(E\d+)\/cekim$/, async (b, m) => {
     const el = S.eller[m[1]];
-    if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
+    if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
     const tutar = Math.round(Number(b.tutar || el.cuzdan));
     const ibanOk = ibanGecerli(b.iban);
-    if (!ibanOk) return [400, { hata: "IBAN geçersiz" }];
-    if (!(tutar > 0) || tutar > el.cuzdan) return [400, { hata: "Tutar cüzdanı aşıyor" }];
+    if (!ibanOk) return [400, { hata: L("IBAN is invalid", "IBAN geçersiz") }];
+    if (!(tutar > 0) || tutar > el.cuzdan) return [400, { hata: L("Amount exceeds the wallet", "Tutar cüzdanı aşıyor") }];
     const ai = await aiCekim(el, tutar, ibanOk);
     let onay, gerekce, kaynak;
     if (ai && !ai._hata) { onay = ai.onay; gerekce = ai.gerekce; kaynak = "AI"; }
-    else { const teslim = Object.values(S.gorevler).some((g) => g.elId === el.id && g.durum === "teslim"); onay = dogrulandi(el) && teslim; gerekce = onay ? "Kurallara uygun." : "Henüz teslim edilmiş görev yok."; kaynak = "kural"; }
+    else { const teslim = Object.values(S.gorevler).some((g) => g.elId === el.id && g.durum === "teslim"); onay = dogrulandi(el) && teslim; gerekce = onay ? L("Meets the rules.", "Kurallara uygun.") : L("No delivered tasks yet.", "Henüz teslim edilmiş görev yok."); kaynak = "kural"; }
     const iban = String(b.iban).replace(/\s+/g, "").toUpperCase();
     const kayit = { z: saat(), tutar, iban: iban.slice(0, 4) + " **** " + iban.slice(-4), onay, gerekce, kaynak };
     el.cekimler = [...(el.cekimler || []), kayit];
-    if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, `${el.id} ${el.ad} cüzdandan bankaya (${kayit.iban})`, null); }
-    olay(`${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`, onay ? "kabul" : "ret");
+    if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (${kayit.iban})`, `${el.id} ${el.ad} cüzdandan bankaya (${kayit.iban})`), null); }
+    olay(L(`${el.id}: payout ${onay ? "approved" : "rejected"} (${kaynak}), ${(tutar / 100).toLocaleString("en-US")} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
     return { cekim: kayit, cuzdan: el.cuzdan };
   }],
   ["POST", /^\/api\/gorev\/(G\d+)\/kabul$/, (b, m) => {
     const g = S.gorevler[m[1]];
-    if (!g) return [404, { hata: "Görev yok" }];
-    if (g.durum !== "teklif") return [400, { hata: "Bu teklif artık geçerli değil" }];
+    if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
+    if (g.durum !== "teklif") return [400, { hata: L("This offer is no longer valid", "Bu teklif artık geçerli değil") }];
     g.durum = "atandi";
-    olay(`${g.id}: ${S.eller[g.elId]?.ad} görevi kabul etti`, "kabul");
+    olay(L(`${g.id}: ${S.eller[g.elId]?.ad} accepted the task`, `${g.id}: ${S.eller[g.elId]?.ad} görevi kabul etti`), "kabul");
     return { gorev: eleGorev(g) };
   }],
   ["POST", /^\/api\/gorev\/(G\d+)\/yolda$/, (b, m) => {
     const g = S.gorevler[m[1]];
-    if (!g) return [404, { hata: "Görev yok" }];
+    if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;
-    if (g.durum === "teklif") return [400, { hata: "Önce teklifi kabul et" }];
+    if (g.durum === "teklif") return [400, { hata: L("Accept the offer first", "Önce teklifi kabul et") }];
     g.yolda = b.yolda !== false;
-    olay(`${g.id}: ${S.eller[g.elId]?.ad} ${g.yolda ? "noktaya gidiyor" : "gitmekten vazgeçti"}`, "bilgi");
+    olay(L(`${g.id}: ${S.eller[g.elId]?.ad} ${g.yolda ? "is on the way to the location" : "is no longer going"}`, `${g.id}: ${S.eller[g.elId]?.ad} ${g.yolda ? "noktaya gidiyor" : "gitmekten vazgeçti"}`), "bilgi");
     return { gorev: eleGorev(g) };
   }],
   ["POST", /^\/api\/gorev\/(G\d+)\/reddet$/, (b, m) => {
     const g = S.gorevler[m[1]];
-    if (!g) return [404, { hata: "Görev yok" }];
-    if (g.durum !== "teklif") return [400, { hata: "Bu teklif artık geçerli değil" }];
-    teklifDevret(g, "tesadüfçü reddetti");
+    if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
+    if (g.durum !== "teklif") return [400, { hata: L("This offer is no longer valid", "Bu teklif artık geçerli değil") }];
+    teklifDevret(g, L("Fate agent declined", "tesadüfçü reddetti"));
     return { ok: true };
   }],
   ["GET", /^\/api\/saglik$/, () => ({ ok: true, ai: !!client, model: MODEL })],
@@ -578,36 +650,36 @@ const rotalar = [
     const n = b.nokta || {};
     // Haritadan pinlenen konum: aynı adlı ama uzak bir nokta varsa ad çakışmasın
     if (n.lat != null && n.lng != null) {
-      const ad0 = String(n.ad || "Seçilen konum").slice(0, 40);
+      const ad0 = String(n.ad || L("Selected location", "Seçilen konum")).slice(0, 40);
       let ad1 = ad0, k = 2;
       while (Object.values(S.eller).some((e) => e.nokta.ad === ad1 && mesafeM(e.nokta, n) > 150)) ad1 = `${ad0} ${k++}`;
       n.ad = ad1;
     }
-    S.eller[id] = { id, ad: String(b.ad || "Tesadüfçü").slice(0, 30), tip: b.tip || "gezen", nokta: { ad: n.ad || "Hackathon salonu", lat: n.lat ?? 41.0309, lng: n.lng ?? 29.2596, x: n.x ?? Math.random() * 0.8 + 0.1, y: n.y ?? Math.random() * 0.8 + 0.1 }, jestler: b.jestler?.length ? b.jestler : ["iltifat_karti", "alkis"], takvim: b.takvim || "", repertuvar: b.repertuvar || [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false , dogrulama: { durum: "belge_bekliyor" }, cekimler: [] };
-    olay(`Yeni tesadüfçü başvurusu: ${S.eller[id].ad} (${S.eller[id].tip}, ${S.eller[id].nokta.ad}). Kimlik ve adli sicil bekleniyor.`);
+    S.eller[id] = { id, ad: String(b.ad || L("Fate agent", "Tesadüfçü")).slice(0, 30), tip: b.tip || "gezen", nokta: { ad: n.ad || L("Hackathon hall", "Hackathon salonu"), lat: n.lat ?? 41.0309, lng: n.lng ?? 29.2596, x: n.x ?? Math.random() * 0.8 + 0.1, y: n.y ?? Math.random() * 0.8 + 0.1 }, jestler: b.jestler?.length ? b.jestler : ["iltifat_karti", "alkis"], takvim: b.takvim || "", repertuvar: b.repertuvar || [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false , dogrulama: { durum: "belge_bekliyor" }, cekimler: [] };
+    olay(L(`New Fate agent application: ${S.eller[id].ad} (${TIP_AD[S.eller[id].tip] || S.eller[id].tip}, ${S.eller[id].nokta.ad}). Waiting for ID card and criminal record certificate.`, `Yeni tesadüfçü başvurusu: ${S.eller[id].ad} (${S.eller[id].tip}, ${S.eller[id].nokta.ad}). Kimlik ve adli sicil bekleniyor.`));
     return { el: S.eller[id] };
   }],
   ["GET", /^\/api\/el\/(E\d+)$/, (b, m) => {
     const el = S.eller[m[1]];
-    if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
+    if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
     const gorevler = Object.values(S.gorevler).filter((g) => g.elId === el.id || (g.yedekElId === el.id && g.devredildi)).map(eleGorev).reverse();
     return { el: { id: el.id, ad: el.ad, tip: el.tip, dogrulama: dogrulamaOzet(el), cekimler: (el.cekimler || []).slice(-10).reverse(), lat: el.nokta.lat, lng: el.nokta.lng, nokta: el.nokta.ad, burada: el.burada, konumDogrulandi: el.konumDogrulandi, cuzdan: el.cuzdan, puan: el.puan, takvim: el.takvim, jestler: el.jestler, repertuvar: el.repertuvar }, gorevler };
   }],
   ["POST", /^\/api\/el\/(E\d+)\/burada$/, (b, m) => {
     const el = S.eller[m[1]];
-    if (!el) return [404, { hata: "Tesadüfçü bulunamadı" }];
-    if (!dogrulandi(el) && b.burada !== false) return [403, { hata: "Hesabın henüz onaylanmadı. Önce kimlik ve adli sicil belgeni yükle." }];
+    if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
+    if (!dogrulandi(el) && b.burada !== false) return [403, { hata: L("Your account is not approved yet. Upload your ID card and criminal record certificate first.", "Hesabın henüz onaylanmadı. Önce kimlik ve adli sicil belgeni yükle.") }];
     el.burada = b.burada !== false;
     // Konum her "Buradayım"da yeniden doğrulanır; konumsuz ya da ayrılınca eski doğrulama kalmaz
     if (el.burada && b.lat != null && el.nokta.lat != null) { el.mesafe = Math.round(mesafeM({ lat: Number(b.lat), lng: Number(b.lng) }, el.nokta)); el.konumDogrulandi = el.mesafe < 200; }
     else { el.mesafe = null; el.konumDogrulandi = false; }
-    olay(`${el.ad} ${el.burada ? "buradayım dedi" : "ayrıldı"}${el.konumDogrulandi ? " (konum doğrulandı)" : b.lat != null ? ` (noktaya ${el.mesafe} m)` : ""}`);
+    olay(L(`${el.ad} ${el.burada ? "is here" : "left"}${el.konumDogrulandi ? " (location verified)" : b.lat != null ? ` (${el.mesafe} m from the location)` : ""}`, `${el.ad} ${el.burada ? "buradayım dedi" : "ayrıldı"}${el.konumDogrulandi ? " (konum doğrulandı)" : b.lat != null ? ` (noktaya ${el.mesafe} m)` : ""}`));
     return { el: { burada: el.burada, konumDogrulandi: el.konumDogrulandi, mesafe: el.mesafe } };
   }],
   ["POST", /^\/api\/siparis$/, async (b) => { const r = await siparisVer(b); return r.hata ? [400, r] : r; }],
   ["GET", /^\/api\/siparis\/(S\d+)$/, (b, m) => {
     const s = S.siparisler[m[1]];
-    if (!s) return [404, { hata: "Sipariş yok" }];
+    if (!s) return [404, { hata: L("Order not found", "Sipariş yok") }];
     // Müşteri canlı konum ya da fotoğraf görmez, yalnızca "2/3 ulaştı".
     const g = s.gorevler.map((x) => S.gorevler[x]);
     return { siparis: { id: s.id, durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, ortakKod: s.ortakKod, sucOrtagi: s.sucOrtagi, kart: s.kart, kartAcildi: !!s.kartAcildi, hedefAd: s.hedefAd, ulasti: g.filter((x) => x.durum === "teslim").length, toplam: g.length, gorevler: g.map((x) => ({ id: x.id, jestAd: JEST_AD[x.jest], durum: x.durum, yolda: !!x.yolda, uzatildi: x.uzatildi, lat: S.eller[x.elId]?.nokta.lat, lng: S.eller[x.elId]?.nokta.lng, dilim: x.dilim, nokta: S.eller[x.elId]?.nokta.ad })) } };
@@ -615,63 +687,63 @@ const rotalar = [
   // Suç ortağı: kodla girer, hedefin geldiğini bildirir. Konum yok, tek seferlik olay.
   ["GET", /^\/api\/ortak\/(\d{4})$/, (b, m) => {
     const s = Object.values(S.siparisler).find((x) => x.ortakKod === m[1] && x.durum !== "reddedildi");
-    if (!s) return [404, { hata: "Kod bulunamadı" }];
+    if (!s) return [404, { hata: L("Code not found", "Kod bulunamadı") }];
     return { siparis: { id: s.id, hedefAd: s.hedefAd, durum: s.durum, gorevler: s.gorevler.map((x) => { const g = S.gorevler[x]; return { id: g.id, jestAd: JEST_AD[g.jest], nokta: S.eller[g.elId]?.nokta.ad, dilim: g.dilim, durum: g.durum, sinyal: g.sinyal, uzatildi: g.uzatildi }; }) } };
   }],
   ["POST", /^\/api\/ortak\/(\d{4})\/sinyal$/, (b, m) => {
     const s = Object.values(S.siparisler).find((x) => x.ortakKod === m[1] && x.durum !== "reddedildi");
     const g = s && S.gorevler[b.gorevId];
-    if (!g || g.siparisId !== s.id) return [404, { hata: "Görev yok" }];
+    if (!g || g.siparisId !== s.id) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;
-    const SINYAL = { geliyoruz: "Hedef geliyor, ~2 dk", geldik: "Hedef geldi", gecik: "15 dk gecikecek", gelmiyoruz: "Bugün gelmiyor", bu_o: "Suç ortağı onayladı: bu o" };
-    if (!SINYAL[b.sinyal]) return [400, { hata: "Geçersiz sinyal" }];
-    if (b.sinyal === "gecik") { if (g.uzatildi) return [400, { hata: "Gecikme yalnızca bir kez" }]; g.uzatildi = true; }
+    const SINYAL = L({ geliyoruz: "Recipient on the way, about 2 min", geldik: "Recipient arrived", gecik: "Running 15 min late", gelmiyoruz: "Not coming today", bu_o: "Accomplice confirmed: that is them" }, { geliyoruz: "Hedef geliyor, ~2 dk", geldik: "Hedef geldi", gecik: "15 dk gecikecek", gelmiyoruz: "Bugün gelmiyor", bu_o: "Suç ortağı onayladı: bu o" });
+    if (!SINYAL[b.sinyal]) return [400, { hata: L("Invalid signal", "Geçersiz sinyal") }];
+    if (b.sinyal === "gecik") { if (g.uzatildi) return [400, { hata: L("Delay can be used only once", "Gecikme yalnızca bir kez") }]; g.uzatildi = true; }
     g.sinyal = SINYAL[b.sinyal]; g.sinyalZaman = saat();
     if (b.sinyal === "geliyoruz" || b.sinyal === "geldik") g.durum = g.durum === "atandi" || g.durum === "el_burada" ? "hedef_geliyor" : g.durum;
     if (b.sinyal === "gelmiyoruz") gorevKapat(g, "gelmedi");
-    olay(`${g.id}: ${g.sinyal} (suç ortağı)`, "sinyal");
+    olay(`${g.id}: ${g.sinyal} (${L("accomplice", "suç ortağı")})`, "sinyal");
     return { ok: true, gorev: eleGorev(g) };
   }],
   // Operatör / zincir: el kendi ekranında da "hedef geldi" diyebilir (doğal tanıma)
   ["POST", /^\/api\/gorev\/(G\d+)\/kanit$/, async (b, m) => {
     const g = S.gorevler[m[1]];
-    if (!g) return [404, { hata: "Görev yok" }];
+    if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;
-    if (!b.foto) return [400, { hata: "Kanıt fotoğrafı gerekli" }];
+    if (!b.foto) return [400, { hata: L("Proof photo is required", "Kanıt fotoğrafı gerekli") }];
     g.kanitFotoId = fotoKaydet(b.foto);
     g.durum = "kanit_inceleniyor";
-    olay(`${g.id}: kanıt fotoğrafı geldi, AI bakıyor`);
+    olay(L(`${g.id}: proof photo received, AI is checking`, `${g.id}: kanıt fotoğrafı geldi, AI bakıyor`));
     const ai = await aiKanit(g, g.kanitFotoId);
-    if (!ai || ai._hata) { g.durum = "elle_onay_bekliyor"; g.aiKarar = `AI yok${ai?._hata ? ` (${ai._hata})` : ""}: operatör onayı bekleniyor`; olay(`${g.id}: ${g.aiKarar}`); return { gorev: eleGorev(g) }; }
+    if (!ai || ai._hata) { g.durum = "elle_onay_bekliyor"; g.aiKarar = L(`No AI${ai?._hata ? ` (${ai._hata})` : ""}: waiting for operator approval`, `AI yok${ai?._hata ? ` (${ai._hata})` : ""}: operatör onayı bekleniyor`); olay(`${g.id}: ${g.aiKarar}`); return { gorev: eleGorev(g) }; }
     g.aiKarar = ai.neden;
-    if (ai.onay) { g.durum = "onaylandi"; g.onayTuru = "AI onayı"; olay(`${g.id}: AI kanıtı onayladı. ${ai.neden}`, "kabul"); }
+    if (ai.onay) { g.durum = "onaylandi"; g.onayTuru = L("AI approval", "AI onayı"); olay(L(`${g.id}: AI approved the proof. ${ai.neden}`, `${g.id}: AI kanıtı onayladı. ${ai.neden}`), "kabul"); }
     else {
       g.kanitRet++;
-      if (g.kanitRet >= 2 && g.yedekElId) { g.devredildi = true; const eski = g.elId; g.elId = g.yedekElId; g.yedekElId = null; g.durum = "atandi"; g.kanitRet = 0; olay(`${g.id}: iki ret, görev yedek tesadüfçüye geçti (${S.eller[eski]?.ad} → ${S.eller[g.elId]?.ad})`, "ret"); }
-      else { g.durum = "kanit_ret"; olay(`${g.id}: AI kanıtı reddetti. ${ai.neden}`, "ret"); }
+      if (g.kanitRet >= 2 && g.yedekElId) { g.devredildi = true; const eski = g.elId; g.elId = g.yedekElId; g.yedekElId = null; g.durum = "atandi"; g.kanitRet = 0; olay(L(`${g.id}: rejected twice, task moved to backup Fate agent (${S.eller[eski]?.ad} → ${S.eller[g.elId]?.ad})`, `${g.id}: iki ret, görev yedek tesadüfçüye geçti (${S.eller[eski]?.ad} → ${S.eller[g.elId]?.ad})`), "ret"); }
+      else { g.durum = "kanit_ret"; olay(L(`${g.id}: AI rejected the proof. ${ai.neden}`, `${g.id}: AI kanıtı reddetti. ${ai.neden}`), "ret"); }
     }
     return { gorev: eleGorev(g) };
   }],
   ["POST", /^\/api\/gorev\/(G\d+)\/durum$/, (b, m) => {
     const g = S.gorevler[m[1]];
-    if (!g) return [404, { hata: "Görev yok" }];
+    if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;  // çift "teslim" ele iki kez ödüyor, defteri bozuyordu
     const d = b.durum;
-    if (d === "hedef_geldi") { g.durum = "hedef_geliyor"; g.sinyal = "Tesadüfçü hedefi gördü"; g.sinyalZaman = saat(); olay(`${g.id}: tesadüfçü hedefi tanıdı (doğal tanıma)`, "sinyal"); }
-    else if (d === "yaptim") { g.durum = "onaylandi"; g.onayTuru = "tanık onayı (operatör)"; olay(`${g.id}: tesadüfçü yaptım dedi, tanık onayı`); }
-    else if (d === "elle_onay") { S.insanDokunusu = (S.insanDokunusu || 0) + 1; g.durum = "onaylandi"; g.onayTuru = "manuel onay (operatör)"; olay(`${g.id}: operatör manuel onayladı`); }
+    if (d === "hedef_geldi") { g.durum = "hedef_geliyor"; g.sinyal = L("Fate agent saw the recipient", "Tesadüfçü hedefi gördü"); g.sinyalZaman = saat(); olay(L(`${g.id}: Fate agent recognised the recipient (natural recognition)`, `${g.id}: tesadüfçü hedefi tanıdı (doğal tanıma)`), "sinyal"); }
+    else if (d === "yaptim") { g.durum = "onaylandi"; g.onayTuru = L("witness approval (operator)", "tanık onayı (operatör)"); olay(L(`${g.id}: Fate agent reported done, witness approval`, `${g.id}: tesadüfçü yaptım dedi, tanık onayı`)); }
+    else if (d === "elle_onay") { S.insanDokunusu = (S.insanDokunusu || 0) + 1; g.durum = "onaylandi"; g.onayTuru = L("manual approval (operator)", "manuel onay (operatör)"); olay(L(`${g.id}: operator approved manually`, `${g.id}: operatör manuel onayladı`)); }
     else if (["teslim", "istemedi", "gelmedi"].includes(d)) {
       if (b.operator) S.insanDokunusu = (S.insanDokunusu || 0) + 1;
       gorevKapat(g, d);
-      olay(`${g.id}: ${{ teslim: "teslim edildi", istemedi: "hedef istemedi", gelmedi: "hedef gelmedi, bekleme ücreti" }[d]}`, d === "teslim" ? "kabul" : "dur");
+      olay(`${g.id}: ${L({ teslim: "delivered", istemedi: "recipient declined", gelmedi: "recipient did not come, waiting fee" }, { teslim: "teslim edildi", istemedi: "hedef istemedi", gelmedi: "hedef gelmedi, bekleme ücreti" })[d]}`, d === "teslim" ? "kabul" : "dur");
       // Zincir: sonraki durağın eline "çıktı, sana geliyor"
       if (d === "teslim") {
         const sip = S.siparisler[g.siparisId];
         const sira = sip.gorevler.indexOf(g.id);
         const sonraki = S.gorevler[sip.gorevler[sira + 1]];
-        if (sonraki && ["atandi", "el_burada"].includes(sonraki.durum)) { sonraki.sinyal = "Zincir: hedef önceki duraktan çıktı, sana geliyor"; sonraki.sinyalZaman = saat(); olay(`${sonraki.id}: zincir bildirimi gitti`, "sinyal"); }
+        if (sonraki && ["atandi", "el_burada"].includes(sonraki.durum)) { sonraki.sinyal = L("Chain: recipient left the previous stop, heading to you", "Zincir: hedef önceki duraktan çıktı, sana geliyor"); sonraki.sinyalZaman = saat(); olay(L(`${sonraki.id}: chain notice sent`, `${sonraki.id}: zincir bildirimi gitti`), "sinyal"); }
       }
-    } else return [400, { hata: "Geçersiz durum" }];
+    } else return [400, { hata: L("Invalid status", "Geçersiz durum") }];
     return { gorev: eleGorev(g) };
   }],
   ["POST", /^\/api\/sifirla$/, () => { for (const f of fs.readdirSync(FOTO_DIR)) fs.unlinkSync(path.join(FOTO_DIR, f)); tohum(); return { ok: true }; }],
@@ -683,7 +755,7 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/panel" || url.pathname.startsWith("/panel/")) {
     const ad = url.pathname === "/panel" || url.pathname === "/panel/" ? "index.html" : path.basename(url.pathname);
     const p = path.join(HERE, "panel", ad);
-    if (!fs.existsSync(p)) return gonder(res, 404, { hata: "panel yok" });
+    if (!fs.existsSync(p)) return gonder(res, 404, { hata: L("panel file not found", "panel yok") });
     const tip = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" }[path.extname(p)] || "application/octet-stream";
     res.writeHead(200, { "content-type": tip });
     return fs.createReadStream(p).pipe(res);
@@ -691,7 +763,7 @@ http.createServer(async (req, res) => {
   const fm = url.pathname.match(/^\/foto\/([\w-]+)$/);
   if (fm) {
     const p = path.join(FOTO_DIR, fm[1] + ".jpg");
-    if (!fs.existsSync(p)) return gonder(res, 404, { hata: "yok" });
+    if (!fs.existsSync(p)) return gonder(res, 404, { hata: L("not found", "yok") });
     res.writeHead(200, { "content-type": "image/jpeg", "access-control-allow-origin": "*" });
     return fs.createReadStream(p).pipe(res);
   }
@@ -707,9 +779,9 @@ http.createServer(async (req, res) => {
       } catch (e) { console.error(e); return gonder(res, 500, { hata: String(e.message || e) }); }
     }
   }
-  gonder(res, 404, { hata: "Rota yok" });
+  gonder(res, 404, { hata: L("Route not found", "Rota yok") });
 }).listen(PORT, "0.0.0.0", () => {
   const ipler = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
-  console.log(`Tesadüf sunucusu: http://localhost:${PORT}  ·  ağ: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}`);
-  console.log(`AI: ${client ? MODEL : "KAPALI — ANTHROPIC_API_KEY ya da server/.anahtar yok, yedek kurallar çalışıyor"}`);
+  console.log(L(`Fate server: http://localhost:${PORT}  network: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}  (language: en)`, `Tesadüf sunucusu: http://localhost:${PORT}  ·  ağ: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}  (dil: tr)`));
+  console.log(`AI: ${client ? MODEL : L("OFF, no ANTHROPIC_API_KEY or server/.anahtar, fallback rules running", "KAPALI — ANTHROPIC_API_KEY ya da server/.anahtar yok, yedek kurallar çalışıyor")}`);
 });
