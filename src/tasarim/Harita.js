@@ -3,8 +3,8 @@ import { Image, Platform, Pressable, Text, View, StyleSheet } from "react-native
 import { MapPanel, useDark } from "../ui";
 import { t, tv, useDil } from "../dil";
 
-const SURPRIZ_TR = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı" };
-const SURPRIZ_EN = { notlu_bardak: "Note on a cup", ikram: "Treat", iltifat_karti: "Compliment card", alkis: "Applause", sarki: "Song" };
+const SURPRIZ_TR = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı", odenmis_hesap: "Ödenmiş hesap", tek_dal_cicek: "Tek dal çiçek", bulunan_zarf: "Bulunan zarf", kitap_ayraci: "Kitap ayracı", parola: "Parola" };
+const SURPRIZ_EN = { notlu_bardak: "Note on a cup", ikram: "Treat", iltifat_karti: "Compliment card", alkis: "Applause", sarki: "Song", odenmis_hesap: "Paid bill", tek_dal_cicek: "Single flower", bulunan_zarf: "Found envelope", kitap_ayraci: "Bookmark", parola: "Password line" };
 const buyukHarf = (x) => (x ? x.charAt(0).toLocaleUpperCase("tr") + x.slice(1) : x);
 function etiket(n) {
   const tipler = [...new Set((n.eller || []).map((e) => e.tip))];

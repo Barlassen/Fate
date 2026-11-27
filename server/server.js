@@ -93,18 +93,33 @@ function tohum() {
   const kafe = { ad: "Kütüphane kafesi", lat: 41.0312, lng: 29.2601, x: 0.62, y: 0.35 };
   const meydan = { ad: "Ana meydan", lat: 41.0300, lng: 29.2610, x: 0.70, y: 0.72 };
   const salon = { ad: "Hackathon salonu", lat: 41.0309, lng: 29.2596, x: 0.45, y: 0.20 };
-  el("Barış", "barista", kafe, ["notlu_bardak", "ikram"], "Hafta içi 09:00-17:00");
-  el("Selin", "barista", kafe, ["notlu_bardak", "ikram"], "Hafta içi 12:00-20:00");
-  el("Ahmet Usta", "kantin", kantin, ["notlu_bardak", "iltifat_karti"], "Hafta içi 08:00-16:00");
+  el("Barış", "barista", kafe, ["notlu_bardak", "ikram", "odenmis_hesap"], "Hafta içi 09:00-17:00");
+  el("Selin", "barista", kafe, ["notlu_bardak", "ikram", "odenmis_hesap"], "Hafta içi 12:00-20:00");
+  el("Ahmet Usta", "kantin", kantin, ["notlu_bardak", "iltifat_karti", "odenmis_hesap"], "Hafta içi 08:00-16:00");
   el("Deniz", "müzisyen", meydan, ["sarki"], "Cmt-Paz 14:00-18:00", { repertuvar: ["Duman - Bu Akşam", "Sezen Aksu - Firuze", "Mor ve Ötesi - Bir Derdim Var", "Barış Manço - Gülpembe", "Happy Birthday"] });
-  el("Ece", "gezen", salon, ["iltifat_karti", "alkis"], "Bu akşam 18:00-21:00");
-  el("Can", "gezen", salon, ["iltifat_karti", "alkis", "notlu_bardak"], "Bu akşam 18:00-21:00");
-  olay("Demo verisi yüklendi: 6 tesadüfçü, 4 nokta");
+  el("Ece", "gezen", salon, ["iltifat_karti", "alkis", "bulunan_zarf", "parola"], "Bu akşam 18:00-21:00");
+  el("Can", "gezen", salon, ["iltifat_karti", "alkis", "notlu_bardak", "bulunan_zarf", "parola", "tek_dal_cicek"], "Bu akşam 18:00-21:00");
+  el("Melek", "çiçekçi", { ad: "Kampüs çiçekçisi", lat: 41.0302, lng: 29.2603, x: 0.5, y: 0.6 }, ["tek_dal_cicek"], "Her gün 10:00-19:00");
+  el("Zeynep", "kütüphane", { ad: "Kütüphane", lat: 41.0314, lng: 29.2594, x: 0.4, y: 0.3 }, ["kitap_ayraci", "bulunan_zarf"], "Hafta içi 09:00-22:00");
+  olay("Demo verisi yüklendi: 8 tesadüfçü, 6 nokta");
   kaydet();
   return S;
 }
 
-const JEST_AD = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı" };
+const JEST_AD = { notlu_bardak: "Notlu bardak", ikram: "İkram", iltifat_karti: "İltifat kartı", alkis: "Alkış", sarki: "Şarkı", odenmis_hesap: "Ödenmiş hesap", tek_dal_cicek: "Tek dal çiçek", bulunan_zarf: "Bulunan zarf", kitap_ayraci: "Kitap ayracı", parola: "Parola" };
+// AI'ın görev metnini doğru yazması için her sürprizin kısa tarifi
+const JEST_TARIF = {
+  notlu_bardak: "barista bardağa kısa not yazar ve içeceği verir",
+  ikram: "kapalı ambalajlı bir ikramın etiketine not yazılır ve uzatılır",
+  iltifat_karti: "elle yazılmış kısa bir kart uzatılır ya da masaya bırakılır",
+  alkis: "suç ortağının sinyaliyle birkaç yabancı kısa süre alkışlar ve hedefin adını söyler",
+  sarki: "sokak müzisyeni hedefin şarkısını adını anarak çalar",
+  odenmis_hesap: "hedef kasada ödeme yaparken kasiyer 'hesabınız ödendi' der; fişin arkasında kısa not vardır (ödeme sipariş bedelinden karşılanır)",
+  tek_dal_cicek: "kısa notlu küçük kart bağlanmış tek dal çiçek uzatılır, konuşma yok",
+  bulunan_zarf: "hedefin oturacağı masaya ya da banka, üstünde ilk adı yazan kapalı zarf bırakılır; içinde tek cümlelik not",
+  kitap_ayraci: "kütüphane görevlisi ödünç verdiği kitabın arasına notlu bir ayraç koyar",
+  parola: "yabancı, hedefin yanından geçerken gönderenle hedefin ortak şakasını ya da ortak bir anıyı ima eden tek cümleyi söyler ve durmadan yürür; hedefi utandıracak ya da özel bilgi açığa çıkaracak cümle yasak",
+};
 
 // ---------- Yardımcılar ----------
 function mesafeM(a, b) {
@@ -158,7 +173,7 @@ async function aiSiparis(sip, fotoId) {
   const metin = `Tesadüf A.Ş.'nin yöneticisi yapay zekâsın. Müşteri sevdiği biri için "güzel tesadüfler" satın alıyor; "tesadüfçü" denen yabancılar hedefe küçük olumlu sürprizler yapıyor. Hedef takip edilmez; tesadüfçü yalnızca ilk adı, durağı ve aşağıdaki tanıma bilgisini görür.
 ${RET_KURALLARI}
 
-Kabul edersen her durak için tesadüfçüye gidecek görev metnini yaz (Türkçe, en fazla 45 kelime, ikinci tekil şahıs, yalnızca hedefin ilk adını kullan, kanıt olarak nesnenin fotoğrafını iste — kadrajda insan olmasın; alkış ve şarkıda fotoğraf isteme). Bardağa/karta yazılacak kısa cümleyi de sen yaz.
+Kabul edersen her durak için tesadüfçüye gidecek görev metnini yaz (Türkçe, en fazla 45 kelime, ikinci tekil şahıs, yalnızca hedefin ilk adını kullan, kanıt olarak nesnenin fotoğrafını iste — kadrajda insan olmasın; alkış, şarkı ve parolada fotoğraf isteme; "tarif" alanı sürprizin nasıl yapıldığını anlatır). Bardağa/karta yazılacak kısa cümleyi de sen yaz.
 "ele_tanima": müşterinin verdiği tarif/alışkanlık/saat/notlardan tesadüfçüye gidecek kısa tanıma ipucu. Soyad, telefon, adres, okul numarası gibi bilgileri ÇIKAR.
 "kart": gün sonunda hedefe açılacak kart, en fazla 2 kısa cümle; gönderenin adı geçer (ör. "Bugün sana gelen üç şey Oktay'dandı.").
 "gerekce": tek kısa cümle, sahnede okunacak.
@@ -278,13 +293,18 @@ function kuralKarar(sip) {
 function kuralGorevler(sip) {
   return sip.duraklar.map((d, i) => {
     const ad = sip.hedefAd;
-    const yazi = { notlu_bardak: `${ad}, bu bardak senin.`, iltifat_karti: `${ad}, bugün biri seni düşündü.`, ikram: `${ad} için.` }[d.jest] || "";
+    const yazi = { notlu_bardak: `${ad}, bu bardak senin.`, iltifat_karti: `${ad}, bugün biri seni düşündü.`, ikram: `${ad} için.`, odenmis_hesap: `${ad}, bu sefer bizden.`, tek_dal_cicek: `${ad} için.`, bulunan_zarf: `${ad}`, kitap_ayraci: `${ad}, iyi okumalar.`, parola: "" }[d.jest] || "";
     const metin = {
       notlu_bardak: `Bardağa "${yazi}" yaz, fotoğrafını çek (kadrajda insan yok). Hedef gelince bardağı ver, yalnızca "Bu sizin için" de.`,
       ikram: `Kapalı bir ikramın etiketine "${yazi}" yaz, fotoğrafla. Hedef gelince ver, "Bu sizin için" de.`,
       iltifat_karti: `Karta kalemle "${yazi}" yaz, fotoğrafını çek. Hedef gelince kartı uzat, konuşma.`,
       alkis: `Hedef gelince 5 saniye alkışla ve bir kez "${ad} için" de. Yanına gitme, telefonla çekme.`,
       sarki: `Hedef gelince "${d.sarki || "en sevdiği şarkı"}" şarkısını "${ad} için" diye anons edip çal.`,
+      odenmis_hesap: `Fişin arkasına "${yazi}" yaz, fotoğrafla. ${ad} ödemeye gelince "Hesabınız ödendi" de ve fişi ver.`,
+      tek_dal_cicek: `Küçük karta "${yazi}" yazıp tek dal çiçeğe bağla, fotoğrafla. Hedef gelince uzat, konuşma.`,
+      bulunan_zarf: `Zarfın üstüne "${ad}" yaz, içine kısa bir not koy, kapalı zarfın fotoğrafını çek. Hedef gelmeden oturacağı yere bırak ve uzaklaş.`,
+      kitap_ayraci: `Ayraca "${yazi}" yaz, fotoğrafla. ${ad} kitap ödünç alırken ayracı kitabın arasına koy.`,
+      parola: `Sinyal gelince hedefin yanından geçerken siparişteki cümleyi bir kez söyle ve durmadan yürü. Fotoğraf yok.`,
     }[d.jest] || `Hedef ${ad} gelince küçük, olumlu bir sürpriz yap.`;
     return { sira: i + 1, metin, yazi };
   });
@@ -315,7 +335,7 @@ async function siparisVer(b) {
   olay(`${id}: yeni sipariş, AI inceliyor`, "siparis");
   kaydet();
 
-  const aiGirdi = { gonderen: sip.gonderen, hedefAd: sip.hedefAd, iliski: sip.iliski, ton: sip.ton, anonim_istiyor: sip.anonim, notlar: sip.notlar, tanima: { ...sip.tanima, fotoId: undefined, foto_var: !!fotoId }, duraklar: sip.duraklar.map((d) => ({ nokta: S.eller[d.elId]?.nokta.ad, jest: JEST_AD[d.jest], dilim: d.dilim, sarki: d.sarki, tur: d.tur })) };
+  const aiGirdi = { gonderen: sip.gonderen, hedefAd: sip.hedefAd, iliski: sip.iliski, ton: sip.ton, anonim_istiyor: sip.anonim, notlar: sip.notlar, tanima: { ...sip.tanima, fotoId: undefined, foto_var: !!fotoId }, duraklar: sip.duraklar.map((d) => ({ nokta: S.eller[d.elId]?.nokta.ad, jest: JEST_AD[d.jest], tarif: JEST_TARIF[d.jest], dilim: d.dilim, sarki: d.sarki, tur: d.tur })) };
   let k = kuralKarar(aiGirdi);
   let kaynak = "kural";
   if (!k) {
@@ -336,7 +356,7 @@ async function siparisVer(b) {
   sip.kart = k.kart || `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.`;
   sip.eleTanima = k.ele_tanima || "";
   defter("SİPARİŞ", sip.fiyat, `${id} ${sip.gonderen} → ${sip.hedefAd}`, id);
-  defter("KOMİSYON", -Math.round(sip.fiyat * AYAR.komisyonOran), `${id} ödeme komisyonu (%3 varsayım)`, id);
+  // Komisyon teslim anında, teslim edilen payın %3'ü olarak yazılır; şirkete kalan hiçbir an eksiye düşmez.
   const n = sip.duraklar.length;
   const pay = Math.floor(sip.fiyat / n);
   const kg = kuralGorevler(sip);
@@ -391,6 +411,7 @@ function gorevKapat(g, durum) {
   if (durum === "teslim") {
     defter("EL", -AYAR.elUcret, `${g.id} ${JEST_AD[g.jest]} → ${el?.ad}`, sip.id);
     defter("ŞİRKET", g.pay - AYAR.elUcret, `${g.id} şirkete kalan`, sip.id);
+    defter("KOMİSYON", -Math.round(g.pay * AYAR.komisyonOran), `${g.id} ödeme komisyonu (%3 varsayım)`, sip.id);
     if (el) { el.cuzdan += AYAR.elUcret; el.puan = Math.min(10, el.puan + 1); }
   } else if (durum === "istemedi") {
     defter("EL", -AYAR.elUcret, `${g.id} hedef istemedi, tesadüfçü ücretini alır`, sip.id);
@@ -468,6 +489,18 @@ function govde(req) {
 }
 
 S = yukle() || tohum();
+// Eski veride yeni sürprizler ve yeni tesadüfçüler yoksa ekle (siparişleri silmeden)
+(function tohumGuncelle() {
+  const ekle = { "Barış": ["odenmis_hesap"], "Selin": ["odenmis_hesap"], "Ahmet Usta": ["odenmis_hesap"], "Ece": ["bulunan_zarf", "parola"], "Can": ["bulunan_zarf", "parola", "tek_dal_cicek"] };
+  for (const e of Object.values(S.eller)) for (const j of ekle[e.ad] || []) if (!e.jestler.includes(j)) e.jestler.push(j);
+  const yeni = [["Melek", "çiçekçi", { ad: "Kampüs çiçekçisi", lat: 41.0302, lng: 29.2603, x: 0.5, y: 0.6 }, ["tek_dal_cicek"], "Her gün 10:00-19:00"], ["Zeynep", "kütüphane", { ad: "Kütüphane", lat: 41.0314, lng: 29.2594, x: 0.4, y: 0.3 }, ["kitap_ayraci", "bulunan_zarf"], "Hafta içi 09:00-22:00"]];
+  for (const [ad, tip, nokta, jestler, takvim] of yeni) {
+    if (Object.values(S.eller).some((e) => e.ad === ad)) continue;
+    const id = yeniId("E");
+    S.eller[id] = { id, ad, tip, nokta, jestler, takvim, repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, dogrulama: { durum: "onaylandi", gerekce: "Demo verisi", kaynak: "demo" }, cekimler: [] };
+  }
+  kaydet();
+})();
 
 const rotalar = [
   ["POST", /^\/api\/el\/(E\d+)\/basvuru$/, async (b, m) => {

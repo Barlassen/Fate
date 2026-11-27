@@ -6,6 +6,8 @@ import { Ekran, B, Y, Btn, R } from "../ui";
 import Map from "../tasarim/Harita";
 import Gorev from "./el/Gorev";
 import Kayit from "./el/Kayit";
+import Cuzdan from "./el/Cuzdan";
+import Basvuru from "./el/Basvuru";
 import { kapali, useIslem, IslemHatasi } from "./el/ortak";
 import { t, tv } from "../dil";
 
@@ -122,7 +124,8 @@ function Panel({ id, cik }) {
         {el &&
           (historical ? (
             <>
-              <B style={{ fontSize: 30 }}>{t("k.gecmis")}</B>
+              <Cuzdan el={el} yenile={yenile} geri={() => showHistory(false)} />
+              <B style={{ fontSize: 22, marginTop: 12 }}>{t("k.gecmis")}</B>
               {history.length === 0 && <Y soluk>{t("k.gecmisBos")}</Y>}
               {history.map((g) => (
                 <Gorev key={g.id} g={g} yenile={yenile} />
@@ -151,7 +154,9 @@ function Panel({ id, cik }) {
                   {!!sonuc && el.burada && (
                     <Y soluk>{sonuc.startsWith("mesafe:") ? t("k.mesafe", { m: sonuc.slice(7) }) : t(sonuc)}</Y>
                   )}
-                  {el.burada ? (
+                  {el.dogrulama && el.dogrulama.durum !== "onaylandi" ? (
+                    <Basvuru el={el} yenile={yenile} />
+                  ) : el.burada ? (
                     <Btn title={t("k.cevrimdisiOl")} tur="acik" onPress={yoklama} yukleniyor={!!islem.mesgul} />
                   ) : (
                     <Btn

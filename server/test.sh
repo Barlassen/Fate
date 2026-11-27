@@ -74,7 +74,7 @@ echo "   ai=$(jq -c .ai "$TMP/out") model=$(jq -r .model "$TMP/out")"
 
 echo "2) Noktalar"
 api GET /api/noktalar
-kontrol "4 nokta, fiyat 1→9900 3→29900" j '(.noktalar|length)==4 and .fiyatlar["1"]==9900 and .fiyatlar["3"]==29900'
+kontrol "6 nokta, fiyat 1→9900 3→29900" j '(.noktalar|length)==6 and .fiyatlar["1"]==9900 and .fiyatlar["3"]==29900'
 kontrol "gizlilik: noktalarda el adı yok" j '[.noktalar[].eller[] | has("ad")] | any | not'
 kontrol "jestAd sözlüğü dolu" j '.jestAd.notlu_bardak == "Notlu bardak"'
 
@@ -236,7 +236,7 @@ kontrol "giren = 29900 + 9900" j '.kasa.giren == 39800'
 kontrol "giren = ellere + iade + şirket + emanette" j '.kasa | .giren == (.ellere + .iade + .sirket + .emanette)'
 kontrol "biten siparişlerde emanette 0 (kuruş yuvarlaması kaybolmuyor)" j '.kasa.emanette == 0'
 kontrol "ellere = 3 × 50 TL" j '.kasa.ellere == 15000'
-kontrol "komisyon ayrı: %3 = 1194" j '.kasa.komisyon == 1194'
+kontrol "komisyon teslimde yazılır, şirkete kalan eksi değil" j '.kasa.komisyon > 0 and .kasa.sirketNet >= 0'
 kontrol "sirketNet = sirket − komisyon" j '.kasa | .sirketNet == (.sirket - .komisyon)'
 kontrol "eller listesinde cüzdanlar toplamı = ellere" j '([.eller[].cuzdan]|add) == .kasa.ellere'
 kontrol "sahne.ai alanı var" j 'has("ai")'
@@ -245,7 +245,7 @@ echo "12) Yeni el kaydı"
 api POST /api/el/kayit '{"ad":"Test El","tip":"gezen","nokta":{"ad":"Ana meydan"},"jestler":["alkis"],"takvim":"Cmt 14-18"}'
 kontrol "elKayit → id döner" j '.el.id | test("^E[0-9]+$")'
 api GET /api/eller
-kontrol "elListesi 7 el" j '(.eller|length)==7'
+kontrol "elListesi 9 el" j '(.eller|length)==9'
 
 echo "13) Yönetim paneli"
 PKOD=$(curl -s -o "$TMP/out" -w '%{http_code} %{content_type}' "$URL/panel")

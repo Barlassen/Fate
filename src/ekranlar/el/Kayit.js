@@ -100,7 +100,7 @@ export default function Kayit({ sec, geri }) {
         {!!konumHata && <Y style={{ color: "#E11900" }}>{konumHata}</Y>}
         <Girdi etiket={t("k.ad")} value={ad} onChangeText={setAd} maxLength={30} />
         <Secimler baslik={t("k.tip")}>
-          {["barista", "kantin", "müzisyen", "gezen"].map((x) => (
+          {["barista", "kantin", "müzisyen", "çiçekçi", "kütüphane", "gezen"].map((x) => (
             <Cip key={x} title={tv("tip." + x, x)} secili={x === tip} onPress={() => setTip(x)} />
           ))}
         </Secimler>

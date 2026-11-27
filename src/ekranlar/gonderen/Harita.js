@@ -6,7 +6,7 @@ import { B, Btn, Cip, Girdi, R, Y } from "../../ui";
 import { Bolum, Uyari } from "./Gorunum";
 import { t, tv } from "../../dil";
 
-const ortakJest = (jest) => ["alkis", "sarki"].includes(jest);
+const ortakJest = (jest) => ["alkis", "sarki", "parola"].includes(jest);
 export const satir = { flexDirection: "row", flexWrap: "wrap", alignItems: "center" };
 export const baglantiHatasi = "";
 export function fiyat(duraklar) {

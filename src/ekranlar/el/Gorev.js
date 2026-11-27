@@ -74,7 +74,7 @@ export default function Gorev({ g, yenile, basla, basliyor, yoldaDegisti }) {
   const inceleniyor = g.durum === "kanit_inceleniyor" || gonderiliyor;
   const kilitli = !!mesgul || inceleniyor;
   const hazir = ["atandi", "el_burada", "hedef_geliyor", "kanit_ret"].includes(g.durum);
-  const fotografli = ["notlu_bardak", "ikram", "iltifat_karti"].includes(g.jest);
+  const fotografli = ["notlu_bardak", "ikram", "iltifat_karti", "odenmis_hesap", "tek_dal_cicek", "bulunan_zarf", "kitap_ayraci"].includes(g.jest);
   const bant = g.sinyal && (!bitti || g.durum === "gelmedi") ? <Bant metin={sinyalMetni(g.sinyal)} /> : null;
   useEffect(() => {
     if (g.durum === "teklif") titret();

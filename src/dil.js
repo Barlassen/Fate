@@ -57,6 +57,8 @@ const tr = {
   "tip.kantin": "kantin",
   "tip.müzisyen": "müzisyen",
   "tip.gezen": "gezen",
+  "tip.çiçekçi": "çiçekçi",
+  "tip.kütüphane": "kütüphane",
 
   "g.kime": "Kime tesadüf?",
   "g.hedefAd": "Hedefin ilk adı",
@@ -200,6 +202,11 @@ const tr = {
   "k.talimat.iltifat_karti": "Notu karta yaz.",
   "k.talimat.alkis": "Sinyali bekle, sonra alkışla.",
   "k.talimat.sarki": "Sinyali bekle, sonra şarkıyı çal.",
+  "k.talimat.odenmis_hesap": "Notu fişin arkasına yaz.",
+  "k.talimat.tek_dal_cicek": "Kartı yazıp çiçeğe bağla.",
+  "k.talimat.bulunan_zarf": "Zarfı hazırla, hedef gelmeden bırak.",
+  "k.talimat.kitap_ayraci": "Notu ayraca yaz.",
+  "k.talimat.parola": "Sinyali bekle, cümleyi söyle ve yürü.",
   "k.talimat.teslim": "Sürprizi teslim et.",
 
   "o.baslik": "Suç ortağı",
@@ -287,6 +294,8 @@ const en = {
   "tip.kantin": "canteen",
   "tip.müzisyen": "musician",
   "tip.gezen": "walker",
+  "tip.çiçekçi": "florist",
+  "tip.kütüphane": "librarian",
 
   "g.kime": "Who is it for?",
   "g.hedefAd": "Their first name",
@@ -430,6 +439,11 @@ const en = {
   "k.talimat.iltifat_karti": "Write the note on the card.",
   "k.talimat.alkis": "Wait for the signal, then applaud.",
   "k.talimat.sarki": "Wait for the signal, then play the song.",
+  "k.talimat.odenmis_hesap": "Write the note on the back of the receipt.",
+  "k.talimat.tek_dal_cicek": "Write the card and tie it to the flower.",
+  "k.talimat.bulunan_zarf": "Prepare the envelope and leave it before they arrive.",
+  "k.talimat.kitap_ayraci": "Write the note on the bookmark.",
+  "k.talimat.parola": "Wait for the signal, say the line, keep walking.",
   "k.talimat.teslim": "Hand over the surprise.",
 
   "o.baslik": "Accomplice",
