@@ -30,7 +30,11 @@ async function istek(yontem, yol, govde) {
   });
   let veri = {};
   try { veri = await r.json(); } catch {}
-  if (!r.ok) throw new Error(veri.hata || (aktifDil() === "tr" ? `Sunucu hatası ${r.status}` : `Server error ${r.status}`));
+  if (!r.ok) {
+    const e = new Error(veri.hata || (aktifDil() === "tr" ? `Sunucu hatası ${r.status}` : `Server error ${r.status}`));
+    e.kod = r.status; // ör. 404: kayıt sunucuda yok (demo sıfırlandı)
+    throw e;
+  }
   return veri;
 }
 const get = (y) => istek("GET", y);
@@ -77,10 +81,11 @@ export const tl = (kurus) => `${((kurus || 0) / 100).toLocaleString("tr-TR", { m
 export function usePoll(fn, ms = 2000, deps = []) {
   const [veri, setVeri] = useState(null);
   const [hata, setHata] = useState(null);
+  const [hataKod, setHataKod] = useState(null);
   const fnRef = useRef(fn);
   fnRef.current = fn;
   const yenile = useCallback(async () => {
-    try { setVeri(await fnRef.current()); setHata(null); } catch (e) { setHata(e.message); }
+    try { setVeri(await fnRef.current()); setHata(null); setHataKod(null); } catch (e) { setHata(e.message); setHataKod(e.kod || null); }
   }, []);
   useEffect(() => {
     let canli = true;
@@ -90,5 +95,5 @@ export function usePoll(fn, ms = 2000, deps = []) {
     return () => { canli = false; clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  return { veri, hata, yenile };
+  return { veri, hata, hataKod, yenile };
 }

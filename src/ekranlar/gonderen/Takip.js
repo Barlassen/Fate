@@ -57,11 +57,22 @@ function Kucuk({ metin, onPress, disabled }) {
   );
 }
 
+// Sinyal yalnız tesadüfçü atanmışken ve kanıt öncesinde anlamlı: "teklif"te kimse yok, kanıttan sonra iptal yanlış öder.
+const sinyalAcik = (g) => ["atandi", "el_burada", "hedef_geliyor"].includes(g.durum);
 const yoldaMi = (g) => g.yolda && ["atandi", "el_burada"].includes(g.durum);
 const gorunenDurum = (g) => (yoldaMi(g) ? t("durum.yolda") : durumAdi[g.durum]);
 
-export default function Takip({ id, yeni, rotaYaz }) {
-  const { veri, hata, yenile } = usePoll(() => siparisDurum(id), 2000, [id]);
+export default function Takip({ id, yeni, rotaYaz, beklenen }) {
+  const { veri, hata, hataKod, yenile } = usePoll(() => siparisDurum(id), 2000, [id]);
+  // Demo sıfırlanınca aynı id ya yok (404) ya da başka birinin siparişi: bu takipten çık.
+  const yabanci =
+    !!veri?.siparis &&
+    !!beklenen &&
+    ((!!beklenen.hedefAd && veri.siparis.hedefAd !== beklenen.hedefAd) ||
+      (!!beklenen.ortakKod && veri.siparis.ortakKod !== beklenen.ortakKod));
+  useEffect(() => {
+    if (hataKod === 404 || yabanci) yeni();
+  }, [hataKod, yabanci]);
   const rota = (veri?.siparis?.gorevler || [])
     .filter((g) => Number.isFinite(g.lat) && Number.isFinite(g.lng))
     .map((g) => ({ lat: g.lat, lng: g.lng, ad: g.nokta }));
@@ -70,7 +81,7 @@ export default function Takip({ id, yeni, rotaYaz }) {
     if (rotaYaz) rotaYaz(JSON.parse(rotaAnahtar));
   }, [rotaAnahtar]);
   const hepsiniYenile = yenile;
-  const s = veri?.siparis,
+  const s = yabanci ? undefined : veri?.siparis,
     current = s?.gorevler.find((g) => !kapali(g.durum));
   const title =
     s?.ulasti || s?.durum === "bitti"
@@ -113,7 +124,7 @@ export default function Takip({ id, yeni, rotaYaz }) {
             <Y style={{ fontWeight: "600", color: g.durum === "teslim" ? R.yesil : kapali(g.durum) ? R.kirmizi : "black" }}>
               {gorunenDurum(g)}
             </Y>
-            {!!s.ortakKod && !kapali(g.durum) && (
+            {!!s.ortakKod && sinyalAcik(g) && (
               <Sinyaller kod={s.ortakKod} g={g} uzatildi={!!g.uzatildi} yenile={hepsiniYenile} />
             )}
           </View>
@@ -128,7 +139,7 @@ export default function Takip({ id, yeni, rotaYaz }) {
           </View>
         </>
       )}
-      {s && <Btn title={t("g.yeni")} tur={s.kartAcildi ? "ana" : "acik"} onPress={yeni} />}
+      {(s || hata) && <Btn title={t("g.yeni")} tur={s?.kartAcildi ? "ana" : "acik"} onPress={yeni} />}
     </Ekran>
   );
 }

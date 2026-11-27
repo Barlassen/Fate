@@ -14,12 +14,27 @@ export function fiyat(duraklar) {
   return (n === 3 ? 29900 : n * 9900) + duraklar.filter((d) => d.ozelSarki).length * 5000;
 }
 
+// Dilimler 09:00-21:00 içinde kalsın (AI gece kuralı açık yiyecek/içecek ve temasa ret verir).
+// Akşam geç saatte liste ertesi sabah 09:00'dan devam eder; sunucudaki simSiparis ile aynı sınır.
 function saatler() {
   const aralik = 20 * 60 * 1000;
   const ilk = Math.ceil(Date.now() / aralik) * aralik;
-  const saat = (zaman) =>
-    new Date(zaman).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", hour12: false });
-  return Array.from({ length: 6 }, (_, i) => saat(ilk + i * aralik) + "-" + saat(ilk + (i + 1) * aralik));
+  const iki = (n) => String(n).padStart(2, "0");
+  const saat = (zaman) => {
+    const d = new Date(zaman);
+    return iki(d.getHours()) + ":" + iki(d.getMinutes());
+  };
+  const gunduz = (zaman) => {
+    const d = new Date(zaman);
+    const dk = d.getHours() * 60 + d.getMinutes();
+    return dk >= 9 * 60 && dk + 20 <= 20 * 60 + 40;
+  };
+  const liste = [];
+  for (let i = 0; i < 80 && liste.length < 6; i++) {
+    const z = ilk + i * aralik;
+    if (gunduz(z)) liste.push(saat(z) + "-" + saat(z + aralik));
+  }
+  return liste;
 }
 
 function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
@@ -195,7 +210,7 @@ export default function Harita({ veri, hata, yenile, ad, sec, sucOrtagi, durakla
                 <Y style={{ color: "white", fontWeight: "700", fontSize: 14 }}>{i + 1}</Y>
               </View>
               <B style={{ flex: 1, fontSize: 17 }}>{n.ad}</B>
-              <Y soluk>{t("g.noktaSayi", { n: n.eller.length })}</Y>
+              <Y soluk>{n.eller.length === 1 ? t("g.noktaSayi1") : t("g.noktaSayi", { n: n.eller.length })}</Y>
             </Pressable>
           ))}
         </View>

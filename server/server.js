@@ -155,6 +155,14 @@ function fotoKaydet(b64, onEk = "F") {
   fs.writeFileSync(path.join(FOTO_DIR, id + ".jpg"), Buffer.from(temiz, "base64"));
   return id;
 }
+// Claude API'ye gerçek görüntü türü bildirilmeli (web'de seçilen PNG/WebP "image/jpeg" diye giderse API 400 verir)
+function medyaTuru(b64) {
+  const h = Buffer.from(String(b64 || "").slice(0, 24), "base64");
+  if (h[0] === 0x89 && h[1] === 0x50 && h[2] === 0x4e && h[3] === 0x47) return "image/png";
+  if (h[0] === 0x47 && h[1] === 0x49 && h[2] === 0x46) return "image/gif";
+  if (h.subarray(0, 4).toString("latin1") === "RIFF" && h.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  return "image/jpeg";
+}
 function fotoB64(id) { try { return fs.readFileSync(path.join(FOTO_DIR, id + ".jpg")).toString("base64"); } catch { return null; } }
 const dk = (hhmm) => { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
 const suankiDk = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -206,7 +214,7 @@ ${RET_KURALLARI}
 If you accept, write the task text sent to the Fate agent for each stop (English, at most 45 words, second person, use only the recipient's first name, ask for a photo of the object as proof with no person in the frame; do not ask for a photo for applause, song or password line; the "tarif" field describes how the surprise is done). Also write the short line to be written on the cup or card ("yazi").
 "ele_tanima": a short recognition hint for the Fate agent built from the customer's description, habits, time and notes. REMOVE surname, phone number, address, student number and similar details.
 "kart": the card revealed to the recipient at the end of the day, at most 2 short sentences; it names the sender (e.g. "The three things that reached you today were from Oktay.").
-"gerekce": one short sentence, read out on stage. Never guess anyone's gender: do not use he/she/his/her for the sender, the recipient or the Fate agent; repeat the name or use "they".
+"gerekce": one short sentence, read out on stage before the surprise is revealed, so do not write the sender's or the recipient's name in it (say "the sender", "the recipient"). Never guess anyone's gender: do not use he/she/his/her for anyone; use "they".
 
 WRITING RULE (cup or card line, kart, task text, gerekce): Write all of these in natural English. Write short and plain, the way a friend writes with a pen. Never use the words "hand", "hands" or "gesture" in the texts; call the person doing the task a "Fate agent" and the thing they do a "surprise". Build on a real detail from the order (tone, notes, habit, song). No advice, no pep talk, no motivational poster language. No exclamation marks, no emoji, no em dashes. These phrases are BANNED: "you are stronger than you think", "the universe", "smile", "everything will be fine", "unforgettable", "magical", "special", "a test does not define you". The cup or card line is at most 8 words.
 
@@ -217,7 +225,7 @@ ${RET_KURALLARI}
 Kabul edersen her durak için tesadüfçüye gidecek görev metnini yaz (Türkçe, en fazla 45 kelime, ikinci tekil şahıs, yalnızca hedefin ilk adını kullan, kanıt olarak nesnenin fotoğrafını iste — kadrajda insan olmasın; alkış, şarkı ve parolada fotoğraf isteme; "tarif" alanı sürprizin nasıl yapıldığını anlatır). Bardağa/karta yazılacak kısa cümleyi de sen yaz.
 "ele_tanima": müşterinin verdiği tarif/alışkanlık/saat/notlardan tesadüfçüye gidecek kısa tanıma ipucu. Soyad, telefon, adres, okul numarası gibi bilgileri ÇIKAR.
 "kart": gün sonunda hedefe açılacak kart, en fazla 2 kısa cümle; gönderenin adı geçer (ör. "Bugün sana gelen üç şey Oktay'dandı.").
-"gerekce": tek kısa cümle, sahnede okunacak. Kimsenin cinsiyetini varsayma; İngilizce yazarsan he/she kullanma, ismi tekrar et.
+"gerekce": tek kısa cümle, sürpriz açılmadan sahnede okunacak; bu yüzden gönderenin ve hedefin adını yazma ("gönderen", "hedef" de). Kimsenin cinsiyetini varsayma; İngilizce yazarsan he/she kullanma.
 
 YAZIM KURALI (bardak/kart yazısı, kart, görev metni, gerekçe): Bir arkadaşın kalemle yazacağı gibi kısa ve düz yaz. Metinlerde "el", "eller", "jest" kelimelerini kullanma; görevi yapan kişiye "tesadüfçü", yapılan şeye "sürpriz" de. Siparişteki gerçek bir ayrıntıya dayan (ton, not, alışkanlık, şarkı). Öğüt, moral konuşması, motivasyon posteri dili YOK. Ünlem, emoji, uzun tire YOK. Şu kalıplar YASAK: "iyi ki varsın", "evren senden yana", "sandığından güçlüsün", "gülümse", "her şey yoluna girecek", "unutulmaz", "büyülü", "özel", "bir sınav seni tanımlamaz". Bardak/kart yazısı en fazla 8 kelime.
 
@@ -225,7 +233,7 @@ Sipariş:
 ${JSON.stringify(sip, null, 1)}`;
   const content = [];
   const b64 = fotoId && fotoB64(fotoId);
-  if (b64) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } });
+  if (b64) content.push({ type: "image", source: { type: "base64", media_type: medyaTuru(b64), data: b64 } });
   content.push({ type: "text", text: metin + (b64 ? L("\n\nThe attached photo is the recipient's recognition photo; check it against the rules.", "\n\nEkteki fotoğraf hedefin tanıma fotoğrafı; kurallara göre kontrol et.") : "") });
   const schema = {
     type: "object", additionalProperties: false,
@@ -246,7 +254,7 @@ async function aiKanit(g, fotoId) {
   const b64 = fotoB64(fotoId);
   if (!b64) return null;
   const content = [
-    { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } },
+    { type: "image", source: { type: "base64", media_type: medyaTuru(b64), data: b64 } },
     { type: "text", text: AYAR.dil === "en" ? `Proof photo from a Fate agent. Task: ${JEST_AD[g.jest] || g.jest}. Expected line: "${g.yazi || ""}" (recipient's name: ${g.hedefAd}).
 Check four things: (1) the right object, (2) the writing is close to what was asked and the name is right, (3) no human face in the frame, (4) nothing extra that is inappropriate. Be lenient about legibility. Write "neden" as one sentence in natural English.` : `Bir tesadüfçünün kanıt fotoğrafı. Görev: ${JEST_AD[g.jest] || g.jest}. Beklenen yazı: "${g.yazi || ""}" (hedefin adı: ${g.hedefAd}).
 Dört şeye bak: (1) doğru nesne, (2) yazı istenene yakın ve ad doğru, (3) kadrajda insan yüzü yok, (4) fazladan uygunsuz bir şey yok. Okunaklılık kusurlarında hoşgörülü ol. Türkçe tek cümle neden yaz.` },
@@ -265,7 +273,8 @@ async function aiBasvuru(el, belgeler, beyan) {
   const content = [];
   for (const b of belgeler) {
     content.push({ type: "text", text: `${L("Document", "Belge")}: ${b.tur}` });
-    content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: belgeOku(b.id) } });
+    const veri = belgeOku(b.id);
+    content.push({ type: "image", source: { type: "base64", media_type: medyaTuru(veri), data: veri } });
   }
   content.push({ type: "text", text: AYAR.dil === "en" ? `You are the AI that runs Fate (Tesadüf A.Ş.); the company has no human staff. A person wants to become a "Fate agent": they will make small, contact-free, positive surprises for strangers in public places (a note on a cup, a card, a song, applause). For safety, you approve the application from the documents.
 Statement: ${JSON.stringify(beyan)}
@@ -301,10 +310,10 @@ Karar: hepsi "gecti" ise onaylandi; herhangi biri "kaldi" ise reddedildi; okunam
   return aiCagir(content, schema, "medium");
 }
 
-async function aiCekim(el, tutar, ibanOk) {
+async function aiCekim(el, tutar, ibanOk, cuzdan = el.cuzdan) {
   if (!client) return null;
   const ozet = {
-    cuzdan_tl: el.cuzdan / 100, talep_tl: tutar / 100, iban_gecerli: ibanOk, puan: el.puan,
+    cuzdan_tl: cuzdan / 100, talep_tl: tutar / 100, iban_gecerli: ibanOk, puan: el.puan,
     teslim_sayisi: Object.values(S.gorevler).filter((g) => g.elId === el.id && g.durum === "teslim").length,
     onceki_cekimler: (el.cekimler || []).length, hesap_onayli: dogrulandi(el),
   };
@@ -336,8 +345,10 @@ async function aiCagir(content, schema, effort) {
 // Türkçe harfleri de kelime sayan sınır (JS \b yalnızca ASCII bilir: "sevimli" içindeki "evi" ret sebebi olmasın)
 const kelime = (desen) => new RegExp(`(^|[^a-zçğıöşü0-9])(${desen})(?=$|[^a-zçğıöşü0-9])`);
 function kuralKarar(sip) {
-  // Yalnızca müşterinin yazdığı alanlar taranır (sürpriz adı/tarifi ve anahtar adları ret sebebi olmasın)
-  const girdi = { ...sip, anonim_istiyor: undefined, duraklar: (sip.duraklar || []).map((d) => ({ ...d, jest: undefined, tarif: undefined })) };
+  // Yalnızca müşterinin serbest yazdığı açıklama alanları taranır: ad ("Eve"), şarkı ("Sweet Home Alabama"),
+  // nokta ve saat dilimi ret sebebi olmasın
+  const t = sip.tanima || {};
+  const girdi = { iliski: sip.iliski, notlar: sip.notlar, tanima: { kiyafet: t.kiyafet, aliskanlik: t.aliskanlik, not: t.not } };
   const ham = JSON.stringify(girdi);
   const tumTr = ham.toLocaleLowerCase("tr"), tumEn = ham.toLowerCase(); // "I" tr'de "ı" olur; İngilizce için ikisini de dene
   const var_ = (re) => re.test(tumTr) || re.test(tumEn);
@@ -384,6 +395,7 @@ function kuralGorevler(sip) {
 }
 
 // ---------- İş mantığı ----------
+const SIFIRLANDI = L("The demo was reset while this was being reviewed. Please try again.", "İnceleme sürerken demo sıfırlandı. Lütfen tekrar dene.");
 async function siparisVer(b) {
   // Doğrulama id/fotoğraf harcanmadan önce
   const duraklar = Array.isArray(b.duraklar) ? b.duraklar.filter(Boolean).slice(0, 8) : [];
@@ -412,7 +424,10 @@ async function siparisVer(b) {
   let k = kuralKarar(aiGirdi);
   let kaynak = "kural";
   if (!k) {
+    const S0 = S;
     const ai = await aiSiparis(aiGirdi, fotoId);
+    // AI beklerken demo sıfırlandıysa ya da sipariş silindiyse yeni duruma yetim görev/para yazma
+    if (S !== S0 || S.siparisler[id] !== sip) return { hata: SIFIRLANDI };
     if (ai && !ai._hata) { k = ai; kaynak = "AI"; }
     else { k = { karar: "kabul", gerekce: L("Accepted.", "Kabul edildi."), gorevler: kuralGorevler(sip), ele_tanima: [sip.tanima.kiyafet, sip.tanima.aliskanlik, sip.tanima.saat && "~" + sip.tanima.saat].filter(Boolean).join(", "), kart: L(`Everything that reached you today was sent by ${sip.gonderen}.`, `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.`) }; kaynak = "yedek" + (ai?._hata ? ` (${ai._hata})` : ""); }
   }
@@ -428,7 +443,7 @@ async function siparisVer(b) {
   sip.durum = "kabul";
   sip.kart = k.kart || L(`Everything that reached you today was sent by ${sip.gonderen}.`, `Bugün sana gelenlerin hepsini ${sip.gonderen} gönderdi.`);
   sip.eleTanima = k.ele_tanima || "";
-  defter("SİPARİŞ", sip.fiyat, `${id} ${sip.gonderen} → ${sip.hedefAd}`, id);
+  defter("SİPARİŞ", sip.fiyat, L(`${id} new order`, `${id} yeni sipariş`), id); // ad yok: panelde sürpriz açılmadan isimler görünmesin
   // Komisyon teslim anında, teslim edilen payın %3'ü olarak yazılır; şirkete kalan hiçbir an eksiye düşmez.
   const n = sip.duraklar.length;
   const pay = Math.floor(sip.fiyat / n);
@@ -436,7 +451,7 @@ async function siparisVer(b) {
   sip.duraklar.forEach((d, i) => {
     const gid = yeniId("G");
     const g = {
-      id: gid, siparisId: id, elId: d.elId, yedekElId: null, jest: d.jest, tur: d.tur || "dogal", dilim: d.dilim || "", sarki: d.sarki || "",
+      id: gid, siparisId: id, sim: sip.sim, elId: d.elId, yedekElId: null, jest: d.jest, tur: d.tur || "dogal", dilim: d.dilim || "", sarki: d.sarki || "",
       // son görev kuruş artığını taşır (29900/3 → 9966+9966+9968), yoksa 2 kuruş sonsuza dek "emanette" kalır
       metin: k.gorevler?.[i]?.metin || kg[i].metin, yazi: k.gorevler?.[i]?.yazi || kg[i].yazi, hedefAd: sip.hedefAd, pay: i === n - 1 ? sip.fiyat - pay * (n - 1) : pay,
       durum: "teklif", teklifBitis: Date.now() + AYAR.teklifSn * 1000, denenen: [d.elId], sinyal: null, sinyalZaman: null, uzatildi: false, kanitFotoId: null, aiKarar: null, kanitRet: 0, onayTuru: null,
@@ -453,55 +468,69 @@ async function siparisVer(b) {
 // ---- Teklif (Uber mantığı): görev önce ele teklif edilir; kabul etmezse sıradaki ele geçer ----
 function teklifDevret(g, neden) {
   const sip = S.siparisler[g.siparisId];
-  const aday = Object.values(S.eller).filter((e) => !g.denenen.includes(e.id) && dogrulandi(e) && !e.sim && e.jestler.includes(g.jest) && e.puan >= 2);
+  if (!sip) { delete S.gorevler[g.id]; return; } // yetim görev (sıfırlama yarışı): çökme yerine temizle
+  const aday = Object.values(S.eller).filter((e) => !g.denenen.includes(e.id) && dogrulandi(e) && !e.sim && e.jestler.includes(g.jest) && e.puan >= 2 && !(sip.sim && e.burada));
   const asil = S.eller[g.elId];
   const sonraki = aday.find((e) => e.burada && e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.burada) || aday[0];
   if (!sonraki) {
     g.durum = "iade";
     defter("İADE", -g.pay, L(`${g.id} no Fate agent found, full refund`, `${g.id} tesadüfçü bulunamadı, tam iade`), sip.id);
     olay(L(`${g.id}: ${neden}. No other Fate agent, refunded.`, `${g.id}: ${neden}. Başka tesadüfçü yok, iade edildi.`), "dur");
-    const hepsi = sip.gorevler.map((x) => S.gorevler[x]);
+    const hepsi = sip.gorevler.map((x) => S.gorevler[x]).filter(Boolean);
     if (hepsi.every((x) => KAPALI.includes(x.durum))) { sip.durum = "bitti"; sip.kartAcildi = true; olay(L(`${sip.id} finished. The card went to the recipient.`, `${sip.id} bitti. Kart hedefe gitti.`), "kart"); }
     return;
   }
   const eski = asil?.ad;
   g.elId = sonraki.id; g.denenen.push(sonraki.id); g.devredildi = true;
+  g.yedekElId = yedekBul(g); // eski yedek kalırsa teklif iki telefonda birden görünür
   g.durum = "teklif"; g.teklifBitis = Date.now() + AYAR.teklifSn * 1000;
   olay(L(`${g.id}: ${neden} (${eski}). Task offered to Fate agent ${sonraki.ad}.`, `${g.id}: ${neden} (${eski}). Görev ${sonraki.ad} adlı tesadüfçüye teklif edildi.`), "bilgi");
 }
 function teklifSureKontrol() {
-  for (const g of Object.values(S.gorevler)) if (g.durum === "teklif" && Date.now() > g.teklifBitis) teklifDevret(g, L("offer expired", "teklif süresi doldu"));
+  for (const g of Object.values(S.gorevler)) {
+    try { if (g.durum === "teklif" && Date.now() > g.teklifBitis) teklifDevret(g, L("offer expired", "teklif süresi doldu")); }
+    catch (e) { console.error("teklif", g.id, e); }
+  }
 }
 
 const KAPALI = ["teslim", "istemedi", "gelmedi", "iade"];
 const kapandi = (g) => KAPALI.includes(g.durum);
 const KAPALI_HATA = [400, { hata: L("Task is already closed", "Görev zaten kapandı") }];
+// Uygulama elId gönderirse yalnızca görevin şu anki tesadüfçüsü işlem yapabilir (eski sürüm göndermiyor: izin ver)
+const baskaEl = (b, g) => b.elId != null && b.elId !== "" && b.elId !== g.elId;
+const BASKA_EL_HATA = [403, { hata: L("This task is assigned to another Fate agent", "Bu görev başka bir tesadüfçüye ait") }];
 
+// Simülasyon kazancı ayrı cüzdana yazılır: gerçek tesadüfçünün ekranındaki bakiye ve çekimi sim'den etkilenmez
+function eleOde(el, sip, tutar) {
+  if (!el) return;
+  if (sip.sim) el.simCuzdan = (el.simCuzdan || 0) + tutar; else el.cuzdan += tutar;
+}
 function gorevKapat(g, durum) {
   const sip = S.siparisler[g.siparisId];
+  if (!sip) { delete S.gorevler[g.id]; return; }
   const el = S.eller[g.elId];
   g.durum = durum;
   if (durum === "teslim") {
     defter("EL", -AYAR.elUcret, `${g.id} ${JEST_AD[g.jest]} → ${el?.ad}`, sip.id);
     defter("ŞİRKET", g.pay - AYAR.elUcret, L(`${g.id} kept by company`, `${g.id} şirkete kalan`), sip.id);
     defter("KOMİSYON", -Math.round(g.pay * AYAR.komisyonOran), L(`${g.id} payment fee (3% assumed)`, `${g.id} ödeme komisyonu (%3 varsayım)`), sip.id);
-    if (el) { el.cuzdan += AYAR.elUcret; el.puan = Math.min(10, el.puan + 1); }
+    if (el) { eleOde(el, sip, AYAR.elUcret); el.puan = Math.min(10, el.puan + 1); }
   } else if (durum === "istemedi") {
     defter("EL", -AYAR.elUcret, L(`${g.id} recipient declined, Fate agent is paid`, `${g.id} hedef istemedi, tesadüfçü ücretini alır`), sip.id);
     defter("İADE", -(g.pay - AYAR.elUcret), L(`${g.id} company share refunded`, `${g.id} şirket payı iade`), sip.id);
-    if (el) el.cuzdan += AYAR.elUcret;
+    eleOde(el, sip, AYAR.elUcret);
     // Günün kalanı durur, kart hemen açılır (N18)
     for (const oid of sip.gorevler) {
       const o = S.gorevler[oid];
-      if (!["teslim", "istemedi", "gelmedi", "iade"].includes(o.durum)) { o.durum = "iade"; defter("İADE", -o.pay, L(`${o.id} stopped, full refund`, `${o.id} durduruldu, tam iade`), sip.id); }
+      if (o && !["teslim", "istemedi", "gelmedi", "iade"].includes(o.durum)) { o.durum = "iade"; defter("İADE", -o.pay, L(`${o.id} stopped, full refund`, `${o.id} durduruldu, tam iade`), sip.id); }
     }
     olay(L(`${g.id}: recipient declined. Remaining surprises stopped, card revealed.`, `${g.id}: hedef istemedi. Kalan tesadüfler durdu, kart açıldı.`), "dur");
   } else if (durum === "gelmedi") {
     defter("BEKLEME", -AYAR.beklemeUcret, L(`${g.id} recipient did not come, waiting fee to Fate agent`, `${g.id} hedef gelmedi, tesadüfçüye bekleme ücreti`), sip.id);
     defter("İADE", -(g.pay - AYAR.beklemeUcret), L(`${g.id} remainder refunded`, `${g.id} kalan iade`), sip.id);
-    if (el) el.cuzdan += AYAR.beklemeUcret;
+    eleOde(el, sip, AYAR.beklemeUcret);
   }
-  const hepsi = sip.gorevler.map((x) => S.gorevler[x]);
+  const hepsi = sip.gorevler.map((x) => S.gorevler[x]).filter(Boolean);
   if (hepsi.every((x) => ["teslim", "istemedi", "gelmedi", "iade"].includes(x.durum))) {
     sip.durum = "bitti";
     sip.kartAcildi = true;
@@ -526,28 +555,36 @@ function eleGorev(g) {
     yolda: !!g.yolda, lat: el?.nokta.lat, lng: el?.nokta.lng,
     teklifKalanSn: g.durum === "teklif" ? Math.max(0, Math.round((g.teklifBitis - Date.now()) / 1000)) : null,
     hedefAd: g.hedefAd, durum: g.durum, sinyal: g.sinyal, sinyalZaman: g.sinyalZaman, uzatildi: g.uzatildi, aiKarar: g.aiKarar, ucret: AYAR.elUcret,
-    tanima: acik && !kapali ? { metin: sip.eleTanima, fotoUrl: sip.tanima.fotoId ? `/foto/${sip.tanima.fotoId}` : null, filigran: `${el?.ad} · ${g.id}` } : null,
+    tanima: acik && !kapali && sip ? { metin: sip.eleTanima, fotoUrl: sip.tanima.fotoId ? `/foto/${sip.tanima.fotoId}` : null, filigran: `${el?.ad} · ${g.id}` } : null,
     tanimaKilitli: !acik && !kapali,
   };
 }
 
+// Sahnede sürpriz açılmadan gönderen/hedef adı görünmesin (AI gerekçesi ad içerebilir)
+const kacisRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function adMaskele(metin, s) {
+  if (s.kartAcildi || !metin) return metin || "";
+  let m = String(metin);
+  for (const ad of [s.gonderen, s.hedefAd].filter((x) => x && x.trim().length >= 2)) m = m.replace(new RegExp(`(?<!\\p{L})${kacisRe(ad.trim())}(?!\\p{L})`, "gu"), "████");
+  return m;
+}
 function sahneOzet() {
   return {
     insanDokunusu: S.insanDokunusu || 0,
     basvurular: Object.values(S.eller).filter((e) => e.dogrulama && e.dogrulama.kaynak !== "demo").map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, nokta: e.nokta.ad, ...dogrulamaOzet(e) })).reverse(),
-    cekimler: Object.values(S.eller).flatMap((e) => (e.cekimler || []).map((c) => ({ ...c, elId: e.id, elAd: e.ad }))).slice(-10).reverse(),
+    cekimler: Object.values(S.eller).flatMap((e) => (e.cekimler || []).map((c, i) => ({ ...c, elId: e.id, elAd: e.ad, _i: i }))).sort((a, b) => (b.ms || 0) - (a.ms || 0) || b._i - a._i).slice(0, 10).map(({ _i, ...c }) => c),
     sim: !!AYAR.sim,
     kasa: kasa(), olaylar: S.olaylar.slice(0, 25),
     siparisler: Object.values(S.siparisler).reverse().slice(0, 6).map((s) => ({
-      id: s.id, sim: !!s.sim, hedefMaske: s.kartAcildi ? s.hedefAd : "████", gonderen: s.kartAcildi ? s.gonderen : "████", durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, kart: s.kartAcildi ? s.kart : null,
+      id: s.id, sim: !!s.sim, hedefMaske: s.kartAcildi ? s.hedefAd : "████", gonderen: s.kartAcildi ? s.gonderen : "████", durum: s.durum, gerekce: adMaskele(s.gerekce, s), kaynak: s.kaynak, fiyat: s.fiyat, kart: s.kartAcildi ? s.kart : null,
       // panel için eklenen alanlar
       zaman: s.olusturma ? new Date(s.olusturma).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : null, sucOrtagi: !!s.sucOrtagi, kartAcildi: !!s.kartAcildi,
       ulasti: s.gorevler.filter((x) => S.gorevler[x]?.durum === "teslim").length, toplam: s.gorevler.length,
-      gorevler: s.gorevler.map((x) => { const g = S.gorevler[x]; return { id: g.id, jestAd: JEST_AD[g.jest], durum: g.durum, sinyal: g.sinyal, onayTuru: g.onayTuru, nokta: S.eller[g.elId]?.nokta.ad,
+      gorevler: s.gorevler.map((x) => S.gorevler[x]).filter(Boolean).map((g) => { return { id: g.id, jestAd: JEST_AD[g.jest], durum: g.durum, sinyal: g.sinyal, onayTuru: g.onayTuru, nokta: S.eller[g.elId]?.nokta.ad,
         elId: g.elId, elAd: S.eller[g.elId]?.ad || null, teklifKalanSn: g.durum === "teklif" ? Math.max(0, Math.round((g.teklifBitis - Date.now()) / 1000)) : null,
         denenen: (g.denenen || []).length, dilim: g.dilim, sinyalZaman: g.sinyalZaman, aiKarar: g.aiKarar }; }),
     })),
-    eller: Object.values(S.eller).map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, burada: e.burada, cuzdan: e.cuzdan, puan: e.puan, nokta: e.nokta?.ad || null, konumDogrulandi: !!e.konumDogrulandi })),
+    eller: Object.values(S.eller).map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, burada: e.burada, cuzdan: e.cuzdan + (e.simCuzdan || 0), puan: e.puan, nokta: e.nokta?.ad || null, konumDogrulandi: !!e.konumDogrulandi })),
     defter: S.defter.slice(-30).reverse(),
     ai: client ? L("on", "açık") : L("off (fallback rules)", "kapalı (yedek kurallar)"),
   };
@@ -563,6 +600,15 @@ function govde(req) {
 }
 
 S = yukle() || tohum();
+// Eski veriyi onar: sıfırlama yarışından kalan yetim görevler (çökme döngüsü) ve yeniden başlatmada yarım kalan başvurular
+(function veriOnar() {
+  for (const g of Object.values(S.gorevler || {})) if (!S.siparisler[g.siparisId]) delete S.gorevler[g.id];
+  for (const s of Object.values(S.siparisler || {})) s.gorevler = (s.gorevler || []).filter((x) => S.gorevler[x]);
+  for (const e of Object.values(S.eller || {})) {
+    const d = e.dogrulama;
+    if (d && !e.sim && d.durum === "inceleniyor") Object.assign(d, { durum: "eksik", adim: null, gerekce: L("The review was interrupted. Please upload your documents again.", "İnceleme yarıda kaldı. Lütfen belgelerini tekrar yükle.") });
+  }
+})();
 
 // ---------- Simülasyon: panelde sürekli akış ----------
 // Sahte gönderenlerden sipariş gelir (kararı gerçek AI verir), sanal Fate agent'lar görevleri
@@ -581,8 +627,10 @@ const SIM = {
   tip: ["barista", "gezen", "müzisyen", "çiçekçi", "kütüphane", "kantin", "gezen"],
 };
 const sec = (a) => a[Math.floor(Math.random() * a.length)];
+const CEKIM_SURER = new Set(); // AI onayı beklenen çekimler (aynı cüzdandan eşzamanlı ikinci çekim olmasın)
 async function simSiparis() {
-  const onayli = Object.values(S.eller).filter((e) => dogrulandi(e) && !e.sim);
+  // "Buradayım" diyen (sahnede telefonu açık) tesadüfçüye sim görevi gitmez
+  const onayli = Object.values(S.eller).filter((e) => dogrulandi(e) && !e.sim && !e.burada);
   if (!onayli.length) return;
   const n = Math.random() < 0.5 ? 1 : Math.random() < 0.6 ? 2 : 3;
   const sucOrtagi = Math.random() < 0.5;
@@ -635,16 +683,21 @@ function simGorevAdimi() {
   }
 }
 async function simCekim() {
-  const zengin = Object.values(S.eller).filter((e) => dogrulandi(e) && e.cuzdan >= 10000);
+  // Yalnızca simülasyon kazancı çekilir; gerçek cüzdana dokunulmaz
+  const zengin = Object.values(S.eller).filter((e) => dogrulandi(e) && (e.simCuzdan || 0) >= 10000 && !CEKIM_SURER.has("sim:" + e.id));
   if (!zengin.length) return;
   const el = sec(zengin);
-  const tutar = el.cuzdan;
-  const ai = await aiCekim(el, tutar, true);
+  const tutar = el.simCuzdan;
+  const S0 = S;
+  CEKIM_SURER.add("sim:" + el.id);
+  let ai;
+  try { ai = await aiCekim(el, tutar, true, el.simCuzdan); } finally { CEKIM_SURER.delete("sim:" + el.id); }
+  if (S !== S0 || S.eller[el.id] !== el || tutar > (el.simCuzdan || 0)) return;
   const onay = ai && !ai._hata ? ai.onay : true;
   const gerekce = ai && !ai._hata ? ai.gerekce : L("Within the rules.", "Kurallara uygun.");
-  const kayit = { z: saat(), tutar, iban: "TR33 **** 1326", onay, gerekce, kaynak: ai && !ai._hata ? "AI" : L("rule", "kural"), sim: true };
+  const kayit = { z: saat(), ms: Date.now(), tutar, iban: "TR33 **** 1326", onay, gerekce, kaynak: ai && !ai._hata ? "AI" : L("rule", "kural"), sim: true };
   el.cekimler = [...(el.cekimler || []), kayit];
-  if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (sim)`, `${el.id} ${el.ad} cüzdandan bankaya (sim)`), null); }
+  if (onay) { el.simCuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (sim)`, `${el.id} ${el.ad} cüzdandan bankaya (sim)`), null); }
   olay(L(`${el.id}: withdrawal ${onay ? "approved" : "declined"} (${kayit.kaynak}), ${(tutar / 100).toFixed(2)} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kayit.kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
 }
 // Simülasyon başvuruları: belge yok, AI çağrılmaz; adımlar ve karar simüle edilir, panelde SIM etiketlidir.
@@ -718,20 +771,25 @@ const rotalar = [
     const el = S.eller[m[1]];
     if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
     if (dogrulandi(el) && el.dogrulama) return [400, { hata: L("Your account is already approved", "Hesabın zaten onaylı") }];
-    if (el.dogrulama?.durum === "inceleniyor") return [409, { hata: L("Your application is being reviewed", "Başvurun inceleniyor") }];
+    // AI çağrısı en fazla ~50 sn sürer; daha eski "inceleniyor" kaydı takılmış sayılır, yeniden yüklemeye izin ver
+    if (el.dogrulama?.durum === "inceleniyor" && Date.now() - (el.dogrulama.zamanMs || 0) < 60000) return [409, { hata: L("Your application is being reviewed", "Başvurun inceleniyor") }];
     if (!b.riza) return [400, { hata: L("You need to consent to your documents being processed", "Belgelerinin işlenmesine onay vermelisin") }];
     if (!b.kimlik || !b.sicil) return [400, { hata: L("ID card and criminal record certificate are required", "Kimlik ve adli sicil belgesi gerekli") }];
     const belgeler = [belgeKaydet(b.kimlik, L("ID card", "kimlik")), belgeKaydet(b.sicil, L("criminal record certificate", "adli sicil kaydı")), b.selfie ? belgeKaydet(b.selfie, L("face photo", "yüz fotoğrafı")) : null].filter(Boolean);
     if (belgeler.length < 2) { belgeler.forEach((x) => belgeSil(x.id)); return [400, { hata: L("Could not read the document, take the photo again", "Belge okunamadı, tekrar çek") }]; }
     const beyan = { ad_soyad: String(b.adSoyad || el.ad).slice(0, 60), dogum_yili: b.dogumYili || null };
-    el.dogrulama = { durum: "inceleniyor", adim: "ai_inceliyor", zaman: saat(), belgeler: belgeler.map((x) => ({ tur: x.tur, ozet: x.ozet })) };
+    el.dogrulama = { durum: "inceleniyor", adim: "ai_inceliyor", zaman: saat(), zamanMs: Date.now(), belgeler: belgeler.map((x) => ({ tur: x.tur, ozet: x.ozet })) };
     olay(L(`${el.id}: ${el.ad} uploaded documents (encrypted). AI is reviewing.`, `${el.id}: ${el.ad} belgelerini yükledi (şifreli). AI inceliyor.`), "siparis");
     kaydet();
-    const ai = await aiBasvuru(el, belgeler, beyan);
-    belgeler.forEach((x) => belgeSil(x.id)); // karar sonrası belgeler silinir, yalnızca özet (hash) kalır
+    const S0 = S;
+    let ai;
+    try { ai = await aiBasvuru(el, belgeler, beyan); }
+    finally { belgeler.forEach((x) => belgeSil(x.id)); } // karar sonrası belgeler silinir, yalnızca özet (hash) kalır
+    if (S !== S0 || S.eller[el.id] !== el) return [409, { hata: SIFIRLANDI }];
     if (!ai || ai._hata) {
-      el.dogrulama = { ...el.dogrulama, durum: "inceleniyor", gerekce: L("The AI is not responding right now; your application is in the queue.", "AI şu an yanıt vermiyor; başvurun sırada."), kaynak: ai?._hata ? L(`AI error: ${ai._hata}`, `AI hata: ${ai._hata}`) : L("AI off", "AI kapalı") };
-      olay(L(`${el.id}: application queued (${el.dogrulama.kaynak}). No human approval, waiting for AI.`, `${el.id}: başvuru sırada (${el.dogrulama.kaynak}). İnsan onayı yok, AI bekleniyor.`), "dur");
+      // Kuyruk işleyicisi yok: "inceleniyor"da bırakmak başvuruyu sonsuza dek kilitler. Yeniden yüklenebilir duruma al.
+      el.dogrulama = { ...el.dogrulama, durum: "eksik", adim: null, gerekce: L("The AI could not review your documents right now. Please upload them again.", "AI belgelerini şu an inceleyemedi. Lütfen tekrar yükle."), kaynak: ai?._hata ? L(`AI error: ${ai._hata}`, `AI hata: ${ai._hata}`) : L("AI off", "AI kapalı") };
+      olay(L(`${el.id}: application not reviewed (${el.dogrulama.kaynak}). No human approval; the applicant can upload again.`, `${el.id}: başvuru incelenemedi (${el.dogrulama.kaynak}). İnsan onayı yok; başvuran tekrar yükleyebilir.`), "dur");
       return { dogrulama: dogrulamaOzet(el) };
     }
     el.dogrulama = { durum: ai.karar, gerekce: ai.gerekce, kontroller: ai.kontroller, kaynak: "AI", zaman: saat(), belgeler: el.dogrulama.belgeler };
@@ -745,12 +803,18 @@ const rotalar = [
     const ibanOk = ibanGecerli(b.iban);
     if (!ibanOk) return [400, { hata: L("IBAN is invalid", "IBAN geçersiz") }];
     if (!(tutar > 0) || tutar > el.cuzdan) return [400, { hata: L("Amount exceeds the wallet", "Tutar cüzdanı aşıyor") }];
-    const ai = await aiCekim(el, tutar, ibanOk);
+    if (CEKIM_SURER.has(el.id)) return [409, { hata: L("A payout is already being reviewed", "Bir para çekme zaten inceleniyor") }];
+    const S0 = S;
+    CEKIM_SURER.add(el.id);
+    let ai;
+    try { ai = await aiCekim(el, tutar, ibanOk); } finally { CEKIM_SURER.delete(el.id); }
+    if (S !== S0 || S.eller[el.id] !== el) return [409, { hata: SIFIRLANDI }];
+    if (tutar > el.cuzdan) return [400, { hata: L("Amount exceeds the wallet", "Tutar cüzdanı aşıyor") }];
     let onay, gerekce, kaynak;
     if (ai && !ai._hata) { onay = ai.onay; gerekce = ai.gerekce; kaynak = "AI"; }
     else { const teslim = Object.values(S.gorevler).some((g) => g.elId === el.id && g.durum === "teslim"); onay = dogrulandi(el) && teslim; gerekce = onay ? L("Meets the rules.", "Kurallara uygun.") : L("No delivered tasks yet.", "Henüz teslim edilmiş görev yok."); kaynak = "kural"; }
     const iban = String(b.iban).replace(/\s+/g, "").toUpperCase();
-    const kayit = { z: saat(), tutar, iban: iban.slice(0, 4) + " **** " + iban.slice(-4), onay, gerekce, kaynak };
+    const kayit = { z: saat(), ms: Date.now(), tutar, iban: iban.slice(0, 4) + " **** " + iban.slice(-4), onay, gerekce, kaynak };
     el.cekimler = [...(el.cekimler || []), kayit];
     if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (${kayit.iban})`, `${el.id} ${el.ad} cüzdandan bankaya (${kayit.iban})`), null); }
     olay(L(`${el.id}: payout ${onay ? "approved" : "rejected"} (${kaynakEn(kaynak)}), ${(tutar / 100).toLocaleString("en-US")} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
@@ -759,7 +823,7 @@ const rotalar = [
   ["POST", /^\/api\/gorev\/(G\d+)\/kabul$/, (b, m) => {
     const g = S.gorevler[m[1]];
     if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
-    if (g.durum !== "teklif") return [400, { hata: L("This offer is no longer valid", "Bu teklif artık geçerli değil") }];
+    if (g.durum !== "teklif" || baskaEl(b, g)) return [400, { hata: L("This offer is no longer valid", "Bu teklif artık geçerli değil") }];
     g.durum = "atandi";
     olay(L(`${g.id}: ${S.eller[g.elId]?.ad} accepted the task`, `${g.id}: ${S.eller[g.elId]?.ad} görevi kabul etti`), "kabul");
     return { gorev: eleGorev(g) };
@@ -768,6 +832,7 @@ const rotalar = [
     const g = S.gorevler[m[1]];
     if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;
+    if (baskaEl(b, g)) return BASKA_EL_HATA;
     if (g.durum === "teklif") return [400, { hata: L("Accept the offer first", "Önce teklifi kabul et") }];
     g.yolda = b.yolda !== false;
     olay(L(`${g.id}: ${S.eller[g.elId]?.ad} ${g.yolda ? "is on the way to the location" : "is no longer going"}`, `${g.id}: ${S.eller[g.elId]?.ad} ${g.yolda ? "noktaya gidiyor" : "gitmekten vazgeçti"}`), "bilgi");
@@ -776,14 +841,14 @@ const rotalar = [
   ["POST", /^\/api\/gorev\/(G\d+)\/reddet$/, (b, m) => {
     const g = S.gorevler[m[1]];
     if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
-    if (g.durum !== "teklif") return [400, { hata: L("This offer is no longer valid", "Bu teklif artık geçerli değil") }];
+    if (g.durum !== "teklif" || baskaEl(b, g)) return [400, { hata: L("This offer is no longer valid", "Bu teklif artık geçerli değil") }];
     teklifDevret(g, L("Fate agent declined", "tesadüfçü reddetti"));
     return { ok: true };
   }],
   ["GET", /^\/api\/saglik$/, () => ({ ok: true, ai: !!client, model: MODEL })],
   ["GET", /^\/api\/noktalar$/, () => ({ noktalar: noktalar(), jestAd: JEST_AD, fiyatlar: { 1: paketFiyat(1), 3: paketFiyat(3) }, sarkiEk: AYAR.sarkiEk })],
   ["GET", /^\/api\/sahne$/, () => sahneOzet()],
-  ["GET", /^\/api\/eller$/, () => ({ eller: Object.values(S.eller).map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, nokta: e.nokta.ad })) })],
+  ["GET", /^\/api\/eller$/, () => ({ eller: Object.values(S.eller).filter((e) => !e.sim).map((e) => ({ id: e.id, ad: e.ad, tip: e.tip, nokta: e.nokta.ad })) })],
   ["POST", /^\/api\/el\/kayit$/, (b) => {
     const id = yeniId("E");
     const n = b.nokta || {};
@@ -801,8 +866,9 @@ const rotalar = [
   ["GET", /^\/api\/el\/(E\d+)$/, (b, m) => {
     const el = S.eller[m[1]];
     if (!el) return [404, { hata: L("Fate agent not found", "Tesadüfçü bulunamadı") }];
-    const gorevler = Object.values(S.gorevler).filter((g) => g.elId === el.id || (g.yedekElId === el.id && g.devredildi)).map(eleGorev).reverse();
-    return { el: { id: el.id, ad: el.ad, tip: el.tip, dogrulama: dogrulamaOzet(el), cekimler: (el.cekimler || []).slice(-10).reverse(), lat: el.nokta.lat, lng: el.nokta.lng, nokta: el.nokta.ad, burada: el.burada, konumDogrulandi: el.konumDogrulandi, cuzdan: el.cuzdan, puan: el.puan, takvim: el.takvim, jestler: el.jestler, repertuvar: el.repertuvar }, gorevler };
+    // Yalnızca bu tesadüfçüye atanmış gerçek görevler (yedek teklifi görmez; simülasyon görevleri telefona düşmez)
+    const gorevler = Object.values(S.gorevler).filter((g) => g.elId === el.id && S.siparisler[g.siparisId] && !S.siparisler[g.siparisId].sim).map(eleGorev).reverse();
+    return { el: { id: el.id, ad: el.ad, tip: el.tip, dogrulama: dogrulamaOzet(el), cekimler: (el.cekimler || []).filter((c) => !c.sim).slice(-10).reverse(), lat: el.nokta.lat, lng: el.nokta.lng, nokta: el.nokta.ad, burada: el.burada, konumDogrulandi: el.konumDogrulandi, cuzdan: el.cuzdan, puan: el.puan, takvim: el.takvim, jestler: el.jestler, repertuvar: el.repertuvar }, gorevler };
   }],
   ["POST", /^\/api\/el\/(E\d+)\/burada$/, (b, m) => {
     const el = S.eller[m[1]];
@@ -820,14 +886,14 @@ const rotalar = [
     const s = S.siparisler[m[1]];
     if (!s) return [404, { hata: L("Order not found", "Sipariş yok") }];
     // Müşteri canlı konum ya da fotoğraf görmez, yalnızca "2/3 ulaştı".
-    const g = s.gorevler.map((x) => S.gorevler[x]);
+    const g = s.gorevler.map((x) => S.gorevler[x]).filter(Boolean);
     return { siparis: { id: s.id, durum: s.durum, gerekce: s.gerekce, kaynak: s.kaynak, fiyat: s.fiyat, ortakKod: s.ortakKod, sucOrtagi: s.sucOrtagi, kart: s.kart, kartAcildi: !!s.kartAcildi, hedefAd: s.hedefAd, ulasti: g.filter((x) => x.durum === "teslim").length, toplam: g.length, gorevler: g.map((x) => ({ id: x.id, jestAd: JEST_AD[x.jest], durum: x.durum, yolda: !!x.yolda, uzatildi: x.uzatildi, lat: S.eller[x.elId]?.nokta.lat, lng: S.eller[x.elId]?.nokta.lng, dilim: x.dilim, nokta: S.eller[x.elId]?.nokta.ad })) } };
   }],
   // Suç ortağı: kodla girer, hedefin geldiğini bildirir. Konum yok, tek seferlik olay.
   ["GET", /^\/api\/ortak\/(\d{4})$/, (b, m) => {
     const s = Object.values(S.siparisler).find((x) => x.ortakKod === m[1] && x.durum !== "reddedildi");
     if (!s) return [404, { hata: L("Code not found", "Kod bulunamadı") }];
-    return { siparis: { id: s.id, hedefAd: s.hedefAd, durum: s.durum, gorevler: s.gorevler.map((x) => { const g = S.gorevler[x]; return { id: g.id, jestAd: JEST_AD[g.jest], nokta: S.eller[g.elId]?.nokta.ad, dilim: g.dilim, durum: g.durum, sinyal: g.sinyal, uzatildi: g.uzatildi }; }) } };
+    return { siparis: { id: s.id, hedefAd: s.hedefAd, durum: s.durum, gorevler: s.gorevler.map((x) => S.gorevler[x]).filter(Boolean).map((g) => ({ id: g.id, jestAd: JEST_AD[g.jest], nokta: S.eller[g.elId]?.nokta.ad, dilim: g.dilim, durum: g.durum, sinyal: g.sinyal, uzatildi: g.uzatildi })) } };
   }],
   ["POST", /^\/api\/ortak\/(\d{4})\/sinyal$/, (b, m) => {
     const s = Object.values(S.siparisler).find((x) => x.ortakKod === m[1] && x.durum !== "reddedildi");
@@ -836,6 +902,8 @@ const rotalar = [
     if (kapandi(g)) return KAPALI_HATA;
     const SINYAL = L({ geliyoruz: "Recipient on the way, about 2 min", geldik: "Recipient arrived", gecik: "Running 15 min late", gelmiyoruz: "Not coming today", bu_o: "Accomplice confirmed: that is them" }, { geliyoruz: "Hedef geliyor, ~2 dk", geldik: "Hedef geldi", gecik: "15 dk gecikecek", gelmiyoruz: "Bugün gelmiyor", bu_o: "Suç ortağı onayladı: bu o" });
     if (!SINYAL[b.sinyal]) return [400, { hata: L("Invalid signal", "Geçersiz sinyal") }];
+    // Kanıt incelenirken ya da onaylandıktan sonra "gelmiyor" görevi kapatıp ikinci ödemeye yol açıyordu
+    if (b.sinyal === "gelmiyoruz" && !["teklif", "atandi", "el_burada", "hedef_geliyor", "kanit_ret"].includes(g.durum)) return [400, { hata: L("The surprise is already under way at this stop", "Bu durakta sürpriz zaten yapıldı") }];
     if (b.sinyal === "gecik") { if (g.uzatildi) return [400, { hata: L("Delay can be used only once", "Gecikme yalnızca bir kez") }]; g.uzatildi = true; }
     g.sinyal = SINYAL[b.sinyal]; g.sinyalZaman = saat();
     if (b.sinyal === "geliyoruz" || b.sinyal === "geldik") g.durum = g.durum === "atandi" || g.durum === "el_burada" ? "hedef_geliyor" : g.durum;
@@ -848,11 +916,18 @@ const rotalar = [
     const g = S.gorevler[m[1]];
     if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;
+    if (baskaEl(b, g)) return BASKA_EL_HATA;
+    if (g.durum === "kanit_inceleniyor") return [409, { hata: L("The AI is already checking a proof photo", "AI zaten bir kanıt fotoğrafına bakıyor") }];
+    if (g.durum === "teklif") return [400, { hata: L("Accept the offer first", "Önce teklifi kabul et") }];
     if (!b.foto) return [400, { hata: L("Proof photo is required", "Kanıt fotoğrafı gerekli") }];
     g.kanitFotoId = fotoKaydet(b.foto);
     g.durum = "kanit_inceleniyor";
     olay(L(`${g.id}: proof photo received, AI is checking`, `${g.id}: kanıt fotoğrafı geldi, AI bakıyor`));
+    const S0 = S;
     const ai = await aiKanit(g, g.kanitFotoId);
+    if (S !== S0 || S.gorevler[g.id] !== g) return [409, { hata: SIFIRLANDI }];
+    // İnceleme sürerken görev kapandıysa (ortak "gelmiyor", kardeş durakta "istemedi", operatör) geç gelen sonuç onu yeniden açmasın
+    if (g.durum !== "kanit_inceleniyor") return { gorev: eleGorev(g) };
     if (!ai || ai._hata) { g.durum = "elle_onay_bekliyor"; g.aiKarar = L(`No AI${ai?._hata ? ` (${ai._hata})` : ""}: waiting for operator approval`, `AI yok${ai?._hata ? ` (${ai._hata})` : ""}: operatör onayı bekleniyor`); olay(`${g.id}: ${g.aiKarar}`); return { gorev: eleGorev(g) }; }
     g.aiKarar = ai.neden;
     if (ai.onay) { g.durum = "onaylandi"; g.onayTuru = L("AI approval", "AI onayı"); olay(L(`${g.id}: AI approved the proof. ${ai.neden}`, `${g.id}: AI kanıtı onayladı. ${ai.neden}`), "kabul"); }
@@ -867,7 +942,10 @@ const rotalar = [
     const g = S.gorevler[m[1]];
     if (!g) return [404, { hata: L("Task not found", "Görev yok") }];
     if (kapandi(g)) return KAPALI_HATA;  // çift "teslim" ele iki kez ödüyor, defteri bozuyordu
+    if (baskaEl(b, g)) return BASKA_EL_HATA;
     const d = b.durum;
+    if (d === "teslim" && g.durum !== "onaylandi") return [400, { hata: L("The proof has not been approved yet", "Kanıt henüz onaylanmadı") }];
+    if (g.durum === "kanit_inceleniyor" && ["hedef_geldi", "yaptim"].includes(d)) return [409, { hata: L("The AI is checking the proof photo", "AI kanıt fotoğrafına bakıyor") }];
     if (d === "hedef_geldi") { g.durum = "hedef_geliyor"; g.sinyal = L("Fate agent saw the recipient", "Tesadüfçü hedefi gördü"); g.sinyalZaman = saat(); olay(L(`${g.id}: Fate agent recognised the recipient (natural recognition)`, `${g.id}: tesadüfçü hedefi tanıdı (doğal tanıma)`), "sinyal"); }
     else if (d === "yaptim") { g.durum = "onaylandi"; g.onayTuru = L("witness approval (operator)", "tanık onayı (operatör)"); olay(L(`${g.id}: Fate agent reported done, witness approval`, `${g.id}: tesadüfçü yaptım dedi, tanık onayı`)); }
     else if (d === "elle_onay") { S.insanDokunusu = (S.insanDokunusu || 0) + 1; g.durum = "onaylandi"; g.onayTuru = L("manual approval (operator)", "manuel onay (operatör)"); olay(L(`${g.id}: operator approved manually`, `${g.id}: operatör manuel onayladı`)); }
@@ -888,25 +966,42 @@ const rotalar = [
   ["POST", /^\/api\/sifirla$/, () => { for (const f of fs.readdirSync(FOTO_DIR)) fs.unlinkSync(path.join(FOTO_DIR, f)); tohum(); return { ok: true }; }],
 ];
 
-http.createServer(async (req, res) => {
+// Tek bir hatalı istek ya da arka plan hatası süreci düşürmesin (Node 24 işlenmemiş reddi süreç sonu sayar)
+process.on("unhandledRejection", (e) => console.error("unhandledRejection", e));
+process.on("uncaughtException", (e) => console.error("uncaughtException", e));
+
+http.createServer((req, res) => {
+  istek(req, res).catch((e) => {
+    console.error(e);
+    try { if (!res.headersSent) gonder(res, 500, { hata: String(e?.message || e) }); else res.end(); } catch {}
+  });
+}).on("error", (e) => { console.error(e); process.exit(1); }) // port doluysa sessizce ayakta kalma
+  .listen(PORT, "0.0.0.0", () => {
+  const ipler = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
+  console.log(L(`Fate server: http://localhost:${PORT}  network: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}  (language: en)`, `Tesadüf sunucusu: http://localhost:${PORT}  ·  ağ: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}  (dil: tr)`));
+  console.log(`AI: ${client ? MODEL : L("OFF, no ANTHROPIC_API_KEY or server/.anahtar, fallback rules running", "KAPALI — ANTHROPIC_API_KEY ya da server/.anahtar yok, yedek kurallar çalışıyor")}`);
+});
+
+async function istek(req, res) {
   if (req.method === "OPTIONS") return gonder(res, 204, {});
-  const url = new URL(req.url, "http://x");
+  let url;
+  try { url = new URL(req.url, "http://x"); } catch { return gonder(res, 400, { hata: L("Bad URL", "Geçersiz adres") }); }
   if (url.pathname === "/panel" || url.pathname.startsWith("/panel/")) {
     const ad = url.pathname === "/panel" || url.pathname === "/panel/" ? "index.html" : path.basename(url.pathname);
     const p = path.join(HERE, "panel", ad);
     if (!fs.existsSync(p)) return gonder(res, 404, { hata: L("panel file not found", "panel yok") });
     const tip = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" }[path.extname(p)] || "application/octet-stream";
     res.writeHead(200, { "content-type": tip });
-    return fs.createReadStream(p).pipe(res);
+    return fs.createReadStream(p).on("error", () => res.end()).pipe(res);
   }
   const fm = url.pathname.match(/^\/foto\/([\w-]+)$/);
   if (fm) {
     const p = path.join(FOTO_DIR, fm[1] + ".jpg");
     if (!fs.existsSync(p)) return gonder(res, 404, { hata: L("not found", "yok") });
     res.writeHead(200, { "content-type": "image/jpeg", "access-control-allow-origin": "*" });
-    return fs.createReadStream(p).pipe(res);
+    return fs.createReadStream(p).on("error", () => res.end()).pipe(res);
   }
-  teklifSureKontrol();
+  try { teklifSureKontrol(); } catch (e) { console.error("teklifSureKontrol", e); }
   for (const [yontem, re, fn] of rotalar) {
     const m = url.pathname.match(re);
     if (m && req.method === yontem) {
@@ -919,8 +1014,4 @@ http.createServer(async (req, res) => {
     }
   }
   gonder(res, 404, { hata: L("Route not found", "Rota yok") });
-}).listen(PORT, "0.0.0.0", () => {
-  const ipler = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i.address);
-  console.log(L(`Fate server: http://localhost:${PORT}  network: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}  (language: en)`, `Tesadüf sunucusu: http://localhost:${PORT}  ·  ağ: ${ipler.map((i) => `http://${i}:${PORT}`).join("  ")}  (dil: tr)`));
-  console.log(`AI: ${client ? MODEL : L("OFF, no ANTHROPIC_API_KEY or server/.anahtar, fallback rules running", "KAPALI — ANTHROPIC_API_KEY ya da server/.anahtar yok, yedek kurallar çalışıyor")}`);
-});
+}

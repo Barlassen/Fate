@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 import * as Location from "expo-location";
 import { buradayim, elGetir, elListesi, noktalar, tl, usePoll } from "../api";
 import { Ekran, B, Y, Btn, R } from "../ui";
@@ -23,7 +23,11 @@ async function konumAl() {
 }
 
 function Panel({ id, cik }) {
-  const { veri, hata, yenile } = usePoll(() => elGetir(id), 2000, [id]);
+  const { veri, hata, hataKod, yenile } = usePoll(() => elGetir(id), 2000, [id]);
+  // Demo sıfırlandıysa bu tesadüfçü artık yok: hesap seçimine dön.
+  useEffect(() => {
+    if (hataKod === 404 && !veri?.el) cik();
+  }, [hataKod]);
   const islem = useIslem();
   const [sonuc, setSonuc] = useState("");
   const [ben, setBen] = useState(null);
@@ -121,6 +125,7 @@ function Panel({ id, cik }) {
       <Ekran>
         <IslemHatasi hata={hata || islem.hata} />
         {!el && !hata && <ActivityIndicator />}
+        {!el && !!hata && <Btn title={t("k.degistir")} tur="acik" onPress={cik} />}
         {el &&
           (historical ? (
             <>
@@ -209,10 +214,41 @@ function Giris({ sec, kaydol }) {
   );
 }
 
+// Seçilen tesadüfçü mod değişince (ekran yeniden kurulunca) unutulmasın. undefined: hiç seçilmedi, "": çıkış yapıldı.
+let secilenEl;
+const ELKEY = "tesadufEl";
+function elOku() {
+  if (secilenEl !== undefined) return secilenEl;
+  if (Platform.OS === "web")
+    try {
+      const v = localStorage.getItem(ELKEY);
+      if (v && /^E\d+$/.test(v)) return v;
+    } catch {}
+  return undefined;
+}
+function elYaz(v) {
+  secilenEl = v;
+  if (Platform.OS === "web")
+    try {
+      if (v) localStorage.setItem(ELKEY, v);
+      else localStorage.removeItem(ELKEY);
+    } catch {}
+}
+
 export default function El({ baslangic, rolDegistir }) {
-  const yeni = baslangic?.id === "yeni";
-  const [id, setId] = useState(yeni ? "" : baslangic?.id || "");
+  const [ilk] = useState(() => {
+    if (secilenEl !== undefined) return secilenEl;
+    const u = baslangic?.rol === "el" && /^(E\d+|yeni)$/.test(baslangic?.id || "") ? baslangic.id : "";
+    if (u === "yeni") secilenEl = ""; // kayıt linki bir kez açılır; sonra hesap seçimine döner
+    return u || elOku() || "";
+  });
+  const yeni = ilk === "yeni";
+  const [id, setIdHam] = useState(yeni ? "" : ilk);
   const [kayit, setKayit] = useState(yeni);
+  const setId = (v) => {
+    elYaz(v);
+    setIdHam(v);
+  };
   const sec = (elId) => {
     setKayit(false);
     setId(elId);

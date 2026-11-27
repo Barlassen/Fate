@@ -28,6 +28,8 @@ const alanlar = [
 ];
 // Sekme değişince kabul edilen siparişe aynı oturumda dönebilmek için.
 let sonSiparis = null;
+// Yarım kalan sihirbaz taslağı: mod değişince (ekran yeniden kurulunca) aynı oturumda geri gelir.
+let taslak = null;
 
 function Secenekler({ baslik, liste, secili, sec, onek }) {
   return (
@@ -84,6 +86,7 @@ export default function Gonderen({ baslangic, rolDegistir }) {
       siparisId={sirasi === 0 && /^S\d+$/.test(baslangic?.id || "") ? baslangic.id : null}
       yeni={() => {
         sonSiparis = null;
+        taslak = null;
         sifirla((s) => s + 1);
       }}
     />
@@ -133,9 +136,10 @@ function Inceleme() {
 }
 
 function Sihirbaz({ yeni, siparisId }) {
-  const [adim, adimSec] = useState(-1);
+  const ilkTaslak = useRef(!siparisId && taslak?.adres === sunucuAdresi() ? taslak : null).current;
+  const [adim, adimSec] = useState(ilkTaslak?.adim ?? -1);
   const { veri: yerler, hata: yerHata, yenile } = usePoll(noktalar, 30000, []);
-  const [nokta, secNokta] = useState("");
+  const [nokta, secNokta] = useState(ilkTaslak?.nokta || "");
   const map = (children) => (
     <Map
       points={
@@ -157,17 +161,20 @@ function Sihirbaz({ yeni, siparisId }) {
     </Map>
   );
   const [takipRota, takipRotaYaz] = useState([]);
-  const [form, formYaz] = useState(bos);
-  const [tanima, tanimaYaz] = useState({ saat: "", kiyafet: "", aliskanlik: "", not: "" });
-  const [duraklar, sepetYaz] = useState([]);
-  const [foto, fotoYaz] = useState(null);
-  const [onay, onayVer] = useState(false);
+  const [form, formYaz] = useState(ilkTaslak?.form || bos);
+  const [tanima, tanimaYaz] = useState(ilkTaslak?.tanima || { saat: "", kiyafet: "", aliskanlik: "", not: "" });
+  const [duraklar, sepetYaz] = useState(ilkTaslak?.duraklar || []);
+  const [foto, fotoYaz] = useState(ilkTaslak?.foto || null);
+  const [onay, onayVer] = useState(ilkTaslak?.onay || false);
   const [hata, hataYaz] = useState("");
   const [bekliyor, beklet] = useState(false);
   const kilit = useRef(false);
   const [sonuc, sonucYaz] = useState(() =>
     siparisId ? { id: siparisId, durum: "kabul" } : sonSiparis?.adres === sunucuAdresi() ? sonSiparis.karar : null,
   );
+  useEffect(() => {
+    if (!sonuc) taslak = { adres: sunucuAdresi(), adim, nokta, form, tanima, duraklar, foto, onay };
+  }, [sonuc, adim, nokta, form, tanima, duraklar, foto, onay]);
   const alan = (ad, deger) => formYaz((f) => ({ ...f, [ad]: deger }));
   function git(adim) {
     hataYaz("");
@@ -212,11 +219,19 @@ function Sihirbaz({ yeni, siparisId }) {
       if (!siparis?.id || !["kabul", "reddedildi"].includes(siparis.durum))
         throw Error(t("g.hYanit"));
       const karar = { ...siparis, sucOrtagi: form.sucOrtagi };
-      if (siparis.durum === "kabul")
+      if (siparis.durum === "kabul") {
+        taslak = null;
         sonSiparis = {
           adres,
-          karar: { id: siparis.id, durum: "kabul", noktalar: duraklar.map((d) => d.nokta) },
+          karar: {
+            id: siparis.id,
+            durum: "kabul",
+            noktalar: duraklar.map((d) => d.nokta),
+            hedefAd: siparis.hedefAd || form.hedefAd.trim(),
+            ortakKod: siparis.ortakKod || "",
+          },
         };
+      }
       sonucYaz(karar);
     } catch (e) {
       hataYaz(t("g.hGonder", { hata: String(e.message || "").replace(/\.$/, "") }));
@@ -240,7 +255,7 @@ function Sihirbaz({ yeni, siparisId }) {
         />
       </Ekran>,
     );
-  if (sonuc) return map(<Takip id={sonuc.id} yeni={yeni} rotaYaz={takipRotaYaz} />);
+  if (sonuc) return map(<Takip id={sonuc.id} yeni={yeni} rotaYaz={takipRotaYaz} beklenen={sonuc} />);
   return map(
     <Ekran
       key={adim}

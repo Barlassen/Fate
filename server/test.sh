@@ -64,12 +64,17 @@ else
 fi
 [ "$(printf %s "$FOTO" | base64 -d 2>/dev/null | head -c 2 | xxd -p)" = "ffd8" ] && echo "Test JPEG hazır (${#FOTO} karakter base64)" || echo "Uyarı: JPEG başlığı yok"
 
+# Port başka bir sunucudaysa (paralel testler) ona istek atma: test onun verisini bozar
+for P in "$PORT" "$PORT_EN"; do
+  if curl -s -m 1 -o /dev/null "http://localhost:$P/api/saglik"; then echo "Port $P dolu, başka PORT/PORT_EN seç"; exit 2; fi
+done
+
 # ---- sunucuyu başlat (AI kapalı, Türkçe metinler: aşağıdaki kontroller Türkçe metinlere bakar) ----
 export DIL=tr SIM=0
 env -u ANTHROPIC_API_KEY DIL=tr SIM=0 PORT="$PORT" node "$TMP/srv/server.js" > "$TMP/sunucu.log" 2>&1 &
 SPID=$!
 for _ in $(seq 1 40); do curl -s "$URL/api/saglik" >/dev/null 2>&1 && break; sleep 0.25; done
-curl -s "$URL/api/saglik" >/dev/null 2>&1 || { echo "Sunucu açılmadı:"; cat "$TMP/sunucu.log"; exit 1; }
+curl -s "$URL/api/saglik" >/dev/null 2>&1 && kill -0 "$SPID" 2>/dev/null || { echo "Sunucu açılmadı:"; cat "$TMP/sunucu.log"; exit 1; }
 echo "Test sunucusu: $URL (yalıtılmış kopya, AI kapalı)"
 
 echo "1) Sağlık"
@@ -116,6 +121,7 @@ api GET "/api/siparis/$SID"
 kontrol "siparisDurum: 0/3 ulaştı, sucOrtagi true" j '.siparis.ulasti==0 and .siparis.toplam==3 and .siparis.sucOrtagi==true'
 api GET /api/sahne
 kontrol "sahnede hedef/gönderen maskeli" j '.siparisler[0].hedefMaske=="████" and .siparisler[0].gonderen=="████" and .siparisler[0].kart==null'
+kontrol "defterde (panel) gönderen/hedef adı yok" sh -c "! jq -c .defter '$TMP/out' | grep -q 'Oktaytest'"
 
 echo "5b) Teklif akışı: görevler önce ele teklif edilir, el kabul eder"
 kontrol "3 görev de teklif durumunda" j '[.siparisler[0].gorevler[].durum] == ["teklif","teklif","teklif"]'
@@ -140,6 +146,12 @@ kontrol "kabul (kural motoru 'evi'/'ex' alt dizgisine takılmadı)" j '.siparis.
 SID2=$(jq -r .siparis.id "$TMP/out")
 G4=$(jq -r '.siparis.gorevler[0]' "$TMP/out")
 
+echo "6a) Kural ön kontrolü ada ve şarkı adına bakmaz"
+api POST /api/siparis '{"gonderen":"Mert","hedefAd":"Eve","duraklar":[{"elId":"E4","jest":"sarki","tur":"ortak","dilim":"15:00-15:20","sarki":"Sweet Home Alabama","ozelSarki":true}]}'
+kontrol "hedef 'Eve' + şarkı 'Sweet Home Alabama' → kabul" j '.siparis.durum == "kabul"'
+api POST /api/siparis '{"gonderen":"Mert","hedefAd":"Elif","notlar":"onu evinde şaşırtın","duraklar":[{"elId":"E2","jest":"ikram","tur":"dogal","dilim":"15:00-15:20"}]}'
+kontrol "notta 'evinde' → yine ret (kural)" j '.siparis.durum == "reddedildi" and .siparis.kaynak == "kural"'
+
 echo "6b) El teklifi reddeder → görev başka ele teklif edilir"
 api GET /api/sahne
 kontrol "$G4 önce Selin'e (E2) teklif" j --arg g "$G4" '[.siparisler[].gorevler[]|select(.id==$g)][0] | .durum=="teklif" and .elId=="E2"'
@@ -152,10 +164,16 @@ api GET /api/el/E2
 kontrol "reddeden elin listesinde görev yok" j --arg g "$G4" '[.gorevler[].id] | index($g) == null'
 api GET /api/el/E1
 kontrol "yeni elin listesinde teklif olarak var" j --arg g "$G4" '(.gorevler[]|select(.id==$g)).durum=="teklif"'
+GOREN=0; for E in E1 E2 E3 E4 E5 E6 E7 E8; do curl -s "$URL/api/el/$E" | jq -e --arg g "$G4" '[.gorevler[].id] | index($g) != null' >/dev/null && GOREN=$((GOREN+1)); done
+kontrol "devredilen teklif yalnızca bir telefonda ($GOREN)" test "$GOREN" = 1
+api POST "/api/gorev/$G4/kabul" '{"elId":"E2"}'
+kontrol "başka elin kabulü (elId uyuşmuyor) → 400" test "$KOD" = 400
 api POST "/api/gorev/$G4/kabul" '{}'
 kontrol "yeni el kabul etti → atandi" j '.gorev.durum=="atandi"'
 api POST "/api/gorev/$G4/reddet" '{}'
 kontrol "kabul edilmiş göreve ret → 400" test "$KOD" = 400
+api POST "/api/gorev/$G4/durum" '{"durum":"teslim"}'
+kontrol "kanıt onaylanmadan teslim → 400" test "$KOD" = 400
 
 echo "7) El E1 — Buradayım ve tanıma bilgisi"
 api GET /api/el/E1
@@ -202,6 +220,8 @@ api POST "/api/gorev/$G1/kanit" "{\"foto\":\"$FOTO\"}"
 kontrol "AI yok → elle_onay_bekliyor" j '.gorev.durum=="elle_onay_bekliyor" and (.gorev.aiKarar|length)>0'
 api POST "/api/gorev/$G1/durum" '{"durum":"elle_onay"}'
 kontrol "elle_onay → onaylandi" j '.gorev.durum=="onaylandi"'
+api POST "/api/ortak/$KODU/sinyal" "{\"gorevId\":\"$G1\",\"sinyal\":\"gelmiyoruz\"}"
+kontrol "onaylanmış göreve 'gelmiyoruz' → 400 (ikinci ödeme yok)" test "$KOD" = 400
 api GET /api/sahne
 kontrol "sahne: onayTuru manuel onay" j --arg g "$G1" '[.siparisler[].gorevler[]|select(.id==$g)][0].onayTuru=="manuel onay (operatör)"'
 api POST "/api/gorev/$G1/durum" '{"durum":"teslim"}'
@@ -234,23 +254,43 @@ kontrol "iade görevine kanıt → 400 (yeniden açılmaz)" test "$KOD" = 400
 
 echo "11) Kasa tutarlılığı"
 # İkinci (Alex→Sevil) siparişi kapat ki tüm defter bitmiş olsun
+curl -s -X POST -H 'content-type: application/json' --data '{"durum":"yaptim"}' "$URL/api/gorev/$G4/durum" >/dev/null
 curl -s -X POST -H 'content-type: application/json' --data '{"durum":"teslim"}' "$URL/api/gorev/$G4/durum" >/dev/null
 api GET /api/sahne
 jq -c .kasa "$TMP/out" | sed 's/^/   kasa: /'
-kontrol "giren = 29900 + 9900" j '.kasa.giren == 39800'
+kontrol "giren = 29900 + 9900 + 9900 + 5000 (Eve)" j '.kasa.giren == 54700'
 kontrol "giren = ellere + iade + şirket + emanette" j '.kasa | .giren == (.ellere + .iade + .sirket + .emanette)'
-kontrol "biten siparişlerde emanette 0 (kuruş yuvarlaması kaybolmuyor)" j '.kasa.emanette == 0'
+kontrol "biten siparişler dışında emanette yalnız açık 'Eve' siparişi (14900)" j '.kasa.emanette == 14900'
 kontrol "ellere = 3 × 50 TL" j '.kasa.ellere == 15000'
 kontrol "komisyon teslimde yazılır, şirkete kalan eksi değil" j '.kasa.komisyon > 0 and .kasa.sirketNet >= 0'
 kontrol "sirketNet = sirket − komisyon" j '.kasa | .sirketNet == (.sirket - .komisyon)'
 kontrol "eller listesinde cüzdanlar toplamı = ellere" j '([.eller[].cuzdan]|add) == .kasa.ellere'
 kontrol "sahne.ai alanı var" j 'has("ai")'
 
+echo "11b) Para çekme"
+api POST /api/el/E1/cekim '{"tutar":10000,"iban":"TR33 0006 1005 1978 6457 8413 26"}'
+kontrol "E1 100 TL çekim onaylandı (kural), cüzdan 0" j '.cekim.onay == true and .cuzdan == 0'
+api POST /api/el/E1/cekim '{"tutar":10000,"iban":"TR33 0006 1005 1978 6457 8413 26"}'
+kontrol "boş cüzdandan ikinci çekim → 400" test "$KOD" = 400
+api GET /api/sahne
+kontrol "panel çekim listesi: en yeni başta, ms zamanı var" j '.cekimler[0].elId == "E1" and (.cekimler[0].ms > 0)'
+
 echo "12) Yeni el kaydı"
 api POST /api/el/kayit '{"ad":"Test El","tip":"gezen","nokta":{"ad":"Ana meydan"},"jestler":["alkis"],"takvim":"Cmt 14-18"}'
 kontrol "elKayit → id döner" j '.el.id | test("^E[0-9]+$")'
+YEL=$(jq -r .el.id "$TMP/out")
 api GET /api/eller
 kontrol "elListesi 9 el" j '(.eller|length)==9'
+printf '{"riza":true,"adSoyad":"Test El","kimlik":"%s","sicil":"%s"}' "$FOTO" "$FOTO" > "$TMP/basvuru.json"
+api POST "/api/el/$YEL/basvuru" "$TMP/basvuru.json"
+kontrol "AI kapalı başvuru kilitlenmez → eksik (tekrar yüklenebilir)" j '.dogrulama.durum == "eksik"'
+api POST "/api/el/$YEL/basvuru" "$TMP/basvuru.json"
+kontrol "tekrar yükleme 409 değil" test "$KOD" = 200
+
+echo "12b) Hatalı adres süreci düşürmez"
+curl -s --path-as-is -o /dev/null "$URL//" ; curl -s --path-as-is -o /dev/null "$URL//:1"
+api GET /api/saglik
+kontrol "'//' isteğinden sonra sunucu ayakta" j '.ok == true'
 
 echo "13) Yönetim paneli"
 PKOD=$(curl -s -o "$TMP/out" -w '%{http_code} %{content_type}' "$URL/panel")

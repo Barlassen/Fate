@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fate Operations</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --zemin: #FFFFFF;
@@ -65,6 +66,15 @@
   .kasa .net .deger { font-weight: 800; }
   .kasa .net .ad { color: var(--yazi); font-weight: 600; }
   .dipnot { font-size: 0.85rem; color: var(--soluk); padding: 0.4rem 0 0; }
+  /* Projektör modunda 7 sütun 5 haneli tutarlarla taşıyordu */
+  :root.buyuk .kasa { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :root.buyuk .kasa > div:nth-child(5) { border-left: 0; padding-left: 0; }
+
+  /* Listeden düşmüş ama hâlâ operatör bekleyen görevler */
+  .bekleyen { margin: 0.6rem 0 0.4rem; border: 2px solid var(--sari); padding: 0.5rem 0.75rem 0.6rem; }
+  .bekleyen .baslik { font-weight: 700; margin-bottom: 0.3rem; }
+  .bekleyen .baslik .not { font-weight: 400; color: var(--soluk); }
+  .bekleyen td { font-size: 0.92rem; border-bottom-color: var(--hafif); }
 
   .kart {
     background: var(--yazi); color: var(--zemin);
@@ -145,6 +155,7 @@
   }
 
   @media (max-width: 1100px) {
+    header { flex-wrap: wrap; height: auto; min-height: 3.6rem; row-gap: 0.3rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
     .izgara, .alt { grid-template-columns: minmax(0, 1fr); }
     .kasa { grid-template-columns: repeat(4, 1fr); }
     .kasa > div:nth-child(5) { border-left: 0; padding-left: 0; }
@@ -153,7 +164,7 @@
     header { padding: 0 1rem; gap: 0.8rem; }
     main { padding: 0 1rem 2rem; }
     .kart, .uyari { margin-left: -1rem; margin-right: -1rem; }
-    .kasa { grid-template-columns: repeat(2, 1fr); }
+    .kasa, :root.buyuk .kasa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kasa > div { border-left: 0 !important; padding-left: 0 !important; }
     .tablo-kap { overflow-x: auto; }
   }
@@ -180,6 +191,7 @@
   <div class="izgara">
     <section>
       <h2>Orders <span id="sipSay" class="not"></span></h2>
+      <div class="tablo-kap" id="bekleyen"></div>
       <div class="tablo-kap" id="siparisler"><div class="bos">Loading.</div></div>
     </section>
     <section>
@@ -292,18 +304,44 @@
       '<div class="dipnot">Before tax, play money.</div>';
   }
 
+  // Hiçbir görev ulaşmadan tamamen iade edilen sipariş: kart gösterilmez
+  var hepsiIade = function (s) {
+    var g = s.gorevler || [];
+    return s.durum === "bitti" && !s.ulasti && !g.some(function (x) { return x.durum === "istemedi"; });
+  };
+
   function kartCiz(siparisler) {
-    var s = siparisler.filter(function (x) { return x.kart; })[0];
+    var s = siparisler.filter(function (x) { return x.kart && !hepsiIade(x); })[0];
     $("kart").innerHTML = s
       ? '<div class="kart"><div class="no">' + kac(s.id) + " card opened for " + kac(s.hedefMaske) + "</div>" +
         '<div class="metin">' + kac(s.kart) + '</div><div class="soru">Who will you send one to?</div></div>'
       : "";
   }
 
-  function gorevAksiyon(g) {
-    if (g.durum === "elle_onay_bekliyor") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="elle_onay">Manual approve</button>';
-    if (g.durum === "onaylandi") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="teslim">Mark delivered</button>';
+  // Gönderilmiş ama sonucu henüz ekrana yansımamış aksiyonlar: görev id -> { durum, t }
+  var bekleyenIstek = {};
+  var istekBekliyor = function (g) {
+    var p = bekleyenIstek[g.id];
+    if (!p) return false;
+    if (p.durum !== g.durum || Date.now() - p.t > 15000) { delete bekleyenIstek[g.id]; return false; }
+    return true;
+  };
+
+  function gorevAksiyon(g, sim) {
+    if (sim) return ""; // simülasyon görevlerini simülatör kapatır
+    var kapali = istekBekliyor(g) ? " disabled" : "";
+    if (g.durum === "elle_onay_bekliyor") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-mevcut="' + kac(g.durum) + '" data-durum="elle_onay"' + kapali + ">Manual approve</button>";
+    if (g.durum === "onaylandi") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-mevcut="' + kac(g.durum) + '" data-durum="teslim"' + kapali + ">Mark delivered</button>";
     return "";
+  }
+
+  // Aynı HTML'i yeniden basma; düğmeye basılıyken hiç dokunma (tık yutulmasın)
+  var basili = false;
+  var sonHtml = {};
+  function yaz(id, html) {
+    if (basili || sonHtml[id] === html) return;
+    sonHtml[id] = html;
+    $(id).innerHTML = html;
   }
 
   function gorevDurum(g) {
@@ -316,7 +354,7 @@
     return h;
   }
 
-  function gorevTablo(gorevler) {
+  function gorevTablo(gorevler, sim) {
     if (!gorevler || !gorevler.length) return "";
     return '<table><colgroup><col style="width:6%"><col style="width:12%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:21%"><col style="width:11%"><col style="width:11%"></colgroup>' +
       '<thead><tr><th>Task</th><th>Surprise</th><th>Spot</th><th>Time</th><th>Fate agent</th><th>Status</th><th>Approval</th><th>Last signal</th></tr></thead><tbody>' +
@@ -327,7 +365,7 @@
           "<td>" + kac(g.nokta || "") + "</td>" +
           '<td class="soluk sayi" style="white-space:nowrap">' + kac(g.dilim || "") + "</td>" +
           "<td>" + kac(g.elAd || "") + "</td>" +
-          "<td>" + gorevDurum(g) + gorevAksiyon(g) + "</td>" +
+          "<td>" + gorevDurum(g) + gorevAksiyon(g, sim) + "</td>" +
           "<td>" + (g.onayTuru ? kac(ONAY_AD[g.onayTuru] || g.onayTuru) : g.aiKarar && g.durum === "kanit_ret" ? '<span class="soluk">' + kac(g.aiKarar) + "</span>" : '<span class="soluk">-</span>') + "</td>" +
           "<td>" + (g.sinyal ? kac(g.sinyal) + (g.sinyalZaman ? ' <span class="soluk sayi">' + kac(g.sinyalZaman.slice(0, 5)) + "</span>" : "") : '<span class="soluk">-</span>') + "</td>" +
           "</tr>";
@@ -336,13 +374,14 @@
 
   function siparisCiz(siparisler) {
     $("sipSay").textContent = siparisler.length ? "latest " + siparisler.length : "";
-    if (!siparisler.length) { $("siparisler").innerHTML = '<div class="bos">No orders yet. Send a surprise from the app.</div>'; return; }
+    if (!siparisler.length) { yaz("siparisler", '<div class="bos">No orders yet. Send a surprise from the app.</div>'); return; }
     var h = '<table><thead><tr><th>No</th><th>Time</th><th>Recipient</th><th>Sender</th><th>Status</th><th>Decision</th><th>Reason</th><th class="sag">Price</th></tr></thead>';
     siparisler.forEach(function (s) {
       var ret = s.durum === "reddedildi";
       var maske = function (v) { return /^█+$/.test(v || "") ? '<span class="maske">' + kac(v) + "</span>" : kac(v); };
-      var durum = etiket(SIP_DURUM[s.durum] || [s.durum, ""]);
-      if (!ret && s.toplam) durum += ' <span class="soluk sayi">' + s.ulasti + "/" + s.toplam + " delivered</span>";
+      var iade = hepsiIade(s);
+      var durum = etiket(iade ? ["Refunded", "soluk"] : SIP_DURUM[s.durum] || [s.durum, ""]);
+      if (!ret && !iade && s.toplam) durum += ' <span class="soluk sayi">' + s.ulasti + "/" + s.toplam + " delivered</span>";
       h += "<tbody>";
       h += '<tr class="sip">' +
         '<td class="no sayi">' + kac(s.id) + (s.sim ? ' <span style="font-size:11px;font-weight:700;padding:1px 5px;border:1px solid #757575;color:#545454;border-radius:3px">SIM</span>' : "") + "</td>" +
@@ -352,16 +391,103 @@
         "<td>" + (ret ? "" : durum) + (s.sucOrtagi ? '<div class="soluk">with accomplice</div>' : "") + "</td>" +
         '<td title="' + kac(s.kaynak || "") + '">' + kac(kaynakAd(s.kaynak)) + "</td>" +
         '<td class="gerekce">' + (ret ? "" : kac(s.gerekce || "")) + "</td>" +
-        '<td class="sag sayi kalin">' + (s.fiyat ? tl(s.fiyat) : "") + "</td>" +
+        (ret ? '<td class="sag soluk">not charged</td>' : '<td class="sag sayi kalin">' + (s.fiyat ? tl(s.fiyat) : "") + "</td>") +
         "</tr>";
       if (ret) {
         h += '<tr class="ret"><td colspan="8"><div class="baslik">Rejected</div><div class="neden">' + kac(s.gerekce || "") + "</div></td></tr>";
       } else if (s.gorevler && s.gorevler.length) {
-        h += '<tr class="gorevler"><td colspan="8">' + gorevTablo(s.gorevler) + "</td></tr>";
+        h += '<tr class="gorevler"><td colspan="8">' + gorevTablo(s.gorevler, s.sim) + "</td></tr>";
       }
       h += "</tbody>";
     });
-    $("siparisler").innerHTML = h + "</table>";
+    yaz("siparisler", h + "</table>");
+  }
+
+  // Sahne yalnızca son 6 siparişi veriyor. Daha eski ama kapanmamış siparişleri
+  // GET /api/siparis/:id ile izle; operatör bekleyen görevleri yukarıda sabitle.
+  var KAPALI_SIP = { bitti: 1, reddedildi: 1 };
+  var acilan = {};      // kartı açılmış sipariş id'leri (defterde isim göstermek için)
+  var takip = {};       // listeden düşmüş, kapanmamış sipariş id -> true
+  var eskiVeri = {};    // id -> /api/siparis cevabı
+  var yolda = {};       // id -> istek sürüyor
+  var gorunen = {};     // son sahnede görünen id'ler
+  var taramaYapildi = false, sonMaxNo = 0, takipSira = 0;
+  var aiKayit = {};     // toplanan AI kararları (sayaç düşmesin)
+  var no = function (id) { var m = /^S(\d+)$/.exec(id || ""); return m ? Number(m[1]) : 0; };
+
+  function takipSifirla() {
+    acilan = {}; takip = {}; eskiVeri = {}; gorunen = {}; aiKayit = {};
+    taramaYapildi = false; sonMaxNo = 0; bekleyenIstek = {};
+  }
+
+  function takipGuncelle(sip) {
+    var maxNo = 0, minNo = Infinity;
+    sip.forEach(function (s) { var n = no(s.id); if (n > maxNo) maxNo = n; if (n && n < minNo) minNo = n; });
+    if (maxNo < sonMaxNo) takipSifirla(); // demo sıfırlandı
+    sonMaxNo = maxNo;
+    gorunen = {};
+    sip.forEach(function (s) {
+      gorunen[s.id] = true;
+      if (s.kartAcildi) acilan[s.id] = true;
+      if (s.sim || KAPALI_SIP[s.durum]) delete takip[s.id]; else takip[s.id] = true;
+      delete eskiVeri[s.id];
+    });
+    if (!taramaYapildi && sip.length) {
+      taramaYapildi = true; // panel açıldığında eski açık siparişleri bir kez tara
+      for (var n = 1; n < minNo && minNo !== Infinity; n++) takip["S" + n] = true;
+    }
+    var bekleyenler = Object.keys(takip).filter(function (id) { return !gorunen[id] && !yolda[id]; });
+    if (!bekleyenler.length) return;
+    bekleyenler.sort(function (a, b) { return no(a) - no(b); });
+    var adet = Math.min(6, bekleyenler.length);
+    for (var i = 0; i < adet; i++) eskiGetir(bekleyenler[(takipSira + i) % bekleyenler.length]);
+    takipSira = (takipSira + adet) % Math.max(1, bekleyenler.length);
+  }
+
+  function eskiGetir(id) {
+    yolda[id] = true;
+    var sifir = sonMaxNo;
+    fetch("/api/siparis/" + encodeURIComponent(id), { cache: "no-store" })
+      .then(function (r) {
+        if (r.status === 404) return { yok: true };
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (j) {
+        if (sifir > sonMaxNo || !takip[id]) return; // bu arada sıfırlandı ya da listeye döndü
+        var s = j && j.siparis;
+        if (j.yok || !s) { delete takip[id]; delete eskiVeri[id]; return; }
+        if (s.kaynak === "AI") aiKayit["S:" + id] = true;
+        if (s.kartAcildi) acilan[id] = true;
+        if (KAPALI_SIP[s.durum]) { delete takip[id]; delete eskiVeri[id]; }
+        else eskiVeri[id] = s;
+        bekleyenCiz();
+      })
+      .catch(function () {})
+      .then(function () { delete yolda[id]; });
+  }
+
+  function bekleyenCiz() {
+    var satirlar = [];
+    Object.keys(eskiVeri).sort(function (a, b) { return no(a) - no(b); }).forEach(function (id) {
+      if (gorunen[id]) return;
+      (eskiVeri[id].gorevler || []).forEach(function (g) {
+        if (g.durum !== "elle_onay_bekliyor" && g.durum !== "onaylandi") return;
+        satirlar.push("<tr>" +
+          '<td class="kalin sayi">' + kac(id) + "</td>" +
+          '<td class="soluk sayi">' + kac(g.id) + "</td>" +
+          '<td class="kalin">' + kac(g.jestAd || "") + "</td>" +
+          "<td>" + kac(g.nokta || "") + "</td>" +
+          '<td class="soluk sayi" style="white-space:nowrap">' + kac(g.dilim || "") + "</td>" +
+          "<td>" + gorevDurum(g) + gorevAksiyon(g, false) + "</td>" +
+          "</tr>");
+      });
+    });
+    yaz("bekleyen", satirlar.length
+      ? '<div class="bekleyen"><div class="baslik">Needs approval <span class="not">older orders, no longer in the list below</span></div>' +
+        '<table><thead><tr><th>Order</th><th>Task</th><th>Surprise</th><th>Spot</th><th>Time</th><th>Status</th></tr></thead><tbody>' +
+        satirlar.join("") + "</tbody></table></div>"
+      : "");
   }
 
   function olayCiz(olaylar) {
@@ -389,8 +515,11 @@
     $("defter").innerHTML = '<table><thead><tr><th>Time</th><th>Type</th><th class="sag">Amount</th><th style="padding-left:1rem">Description</th></tr></thead><tbody>' +
       defter.slice(0, 15).map(function (d) {
         var renk = d.tur === "RET" ? "kirmizi" : "";
+        var aciklama = d.aciklama;
+        // Sipariş satırı gönderen ve alıcı adını taşıyor: kart açılana kadar gizle
+        if (d.tur === "SİPARİŞ" && /→/.test(aciklama || "") && !acilan[d.siparisId]) aciklama = (d.siparisId || "") + " order";
         return '<tr><td class="soluk sayi">' + kac(d.z) + '</td><td class="kalin ' + (renk ? "yazi-" + renk : "") + '">' + kac(DEFTER_TUR[d.tur] || d.tur) +
-          '</td><td class="sag sayi">' + tl(d.tutar) + '</td><td class="soluk" style="padding-left:1rem">' + kac(d.aciklama) + "</td></tr>";
+          '</td><td class="sag sayi">' + tl(d.tutar) + '</td><td class="soluk" style="padding-left:1rem">' + kac(aciklama) + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
 
@@ -425,13 +554,15 @@
     var el = $("dokunus");
     el.className = "dokunus sayi " + (n > 0 ? "var" : "sifir");
     el.textContent = "Human touches: " + n;
-    var m = 0;
+    // Listeler kırpılı geliyor; görülen kararları biriktir ki sayaç düşmesin
     (v.siparisler || []).forEach(function (s) {
-      if (s.kaynak === "AI") m++;
-      (s.gorevler || []).forEach(function (g) { if (g.onayTuru === "AI onayı" || g.onayTuru === "AI approval") m++; });
+      if (s.kaynak === "AI") aiKayit["S:" + s.id] = true;
+      (s.gorevler || []).forEach(function (g) { if (g.onayTuru === "AI onayı" || g.onayTuru === "AI approval") aiKayit["G:" + g.id] = true; });
     });
-    (v.basvurular || []).forEach(function (b) { if (b.kaynak === "AI") m++; });
-    (v.cekimler || []).forEach(function (c) { if (c.kaynak === "AI") m++; });
+    (v.basvurular || []).forEach(function (b) { if (b.kaynak === "AI") aiKayit["B:" + b.id + ":" + (b.zaman || "")] = true; });
+    (v.cekimler || []).forEach(function (c) { if (c.kaynak === "AI") aiKayit["C:" + c.elId + ":" + c.z + ":" + c.tutar] = true; });
+    var m = Number(v.aiKarar);
+    if (!(m >= 0)) m = Object.keys(aiKayit).length; // sunucu toplam sayaç verirse onu kullan
     $("aisay").textContent = "AI decisions: " + m;
     var sd = $("simdugme"); sd.textContent = v.sim ? "Simulation on" : "Simulation off"; sd.dataset.acik = v.sim ? "1" : "0";
   }
@@ -486,14 +617,16 @@
   var son = null;
   function ciz(v) {
     son = v;
+    var sip = v.siparisler || [];
+    takipGuncelle(sip);
     aiCiz(v.ai);
     dokunusCiz(v);
     kasaCiz(v.kasa || {});
-    var sip = v.siparisler || [];
     kartCiz(sip);
     try { if (window.FateSema) window.FateSema.guncelle(v); } catch (e) {}
     try { if (window.FateBolmeler) window.FateBolmeler.guncelle(v); } catch (e) {}
     siparisCiz(sip);
+    bekleyenCiz();
     olayCiz(v.olaylar);
     ellerCiz(v.eller);
     defterCiz(v.defter);
@@ -531,23 +664,35 @@
       return;
     }
     var b = e.target.closest("button[data-gorev]");
-    if (!b) return;
+    if (!b || b.disabled) return;
+    var gid = b.getAttribute("data-gorev");
+    if (bekleyenIstek[gid]) return;
     b.disabled = true;
+    bekleyenIstek[gid] = { durum: b.getAttribute("data-mevcut"), t: Date.now() };
     var istek = { durum: b.getAttribute("data-durum") };
     if (istek.durum === "teslim") istek.operator = true; // insan dokunuşu sayılır
-    gonder("/api/gorev/" + encodeURIComponent(b.getAttribute("data-gorev")) + "/durum", istek)
+    gonder("/api/gorev/" + encodeURIComponent(gid) + "/durum", istek)
       .then(function () { uyar(""); })
-      .catch(function (err) { uyar(b.getAttribute("data-gorev") + ": " + err.message); })
+      .catch(function (err) { delete bekleyenIstek[gid]; uyar(gid + ": " + err.message); })
       .then(yenile);
   });
+
+  // Basılıyken tabloyu yeniden kurma: mousedown/mouseup aynı düğmeye düşsün
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest && e.target.closest("button[data-gorev]")) basili = true;
+  }, true);
+  var birak = function () { if (basili) setTimeout(function () { basili = false; }, 0); };
+  document.addEventListener("pointerup", birak, true);
+  document.addEventListener("pointercancel", birak, true);
+  window.addEventListener("blur", birak);
 
   $("simdugme").addEventListener("click", function () {
     var acik = this.dataset.acik !== "1";
     fetch("/api/sim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acik: acik, operator: true }) }).catch(function () {});
   });
   $("sifirla").addEventListener("click", function () {
-    if (!confirm("Reset the demo? All orders, the ledger and photos are deleted, and the 6 sample Fate agents are reloaded.")) return;
-    gonder("/api/sifirla").then(function () { uyar(""); }).catch(function (err) { uyar("Reset failed: " + err.message); }).then(yenile);
+    if (!confirm("Reset the demo? All orders, the ledger and photos are deleted, and the 8 sample Fate agents are reloaded.")) return;
+    gonder("/api/sifirla").then(function () { takipSifirla(); uyar(""); }).catch(function (err) { uyar("Reset failed: " + err.message); }).then(yenile);
   });
 
   function saatCiz() { $("saat").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
