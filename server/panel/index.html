@@ -174,7 +174,9 @@
 <main>
   <div id="uyari"></div>
   <section id="kasa"></section>
-  <div id="kart"></div>
+  <div id="sema"></div>
+  <div id="bolmeler"></div>
+  <div id="kart" hidden></div>
   <div class="izgara">
     <section>
       <h2>Orders <span id="sipSay" class="not"></span></h2>
@@ -489,6 +491,8 @@
     kasaCiz(v.kasa || {});
     var sip = v.siparisler || [];
     kartCiz(sip);
+    try { if (window.FateSema) window.FateSema.guncelle(v); } catch (e) {}
+    try { if (window.FateBolmeler) window.FateBolmeler.guncelle(v); } catch (e) {}
     siparisCiz(sip);
     olayCiz(v.olaylar);
     ellerCiz(v.eller);
@@ -553,5 +557,7 @@
   setInterval(yenile, 1500);
 })();
 </script>
+<script src="/panel/sema.js"></script>
+<script src="/panel/bolmeler.js"></script>
 </body>
 </html>

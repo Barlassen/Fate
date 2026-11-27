@@ -162,7 +162,7 @@ const suankiDk = () => { const d = new Date(); return d.getHours() * 60 + d.getM
 function noktalar() {
   const m = {};
   for (const e of Object.values(S.eller)) {
-    if (!dogrulandi(e)) continue; // onaylanmamış tesadüfçü müşteriye görünmez
+    if (!dogrulandi(e) || e.sim) continue; // onaylanmamış ya da simülasyon tesadüfçüsü müşteriye görünmez
     const k = e.nokta.ad;
     m[k] ||= { ad: k, x: e.nokta.x, y: e.nokta.y, lat: e.nokta.lat, lng: e.nokta.lng, eller: [] };
     m[k].eller.push({ id: e.id, tip: e.tip, jestler: e.jestler, takvim: e.takvim, repertuvar: e.repertuvar, puan: e.puan, burada: e.burada });
@@ -173,7 +173,7 @@ function noktalar() {
 
 function yedekBul(g) {
   const asil = S.eller[g.elId];
-  const aday = Object.values(S.eller).filter((e) => e.id !== g.elId && dogrulandi(e) && e.jestler.includes(g.jest) && e.puan >= 2);
+  const aday = Object.values(S.eller).filter((e) => e.id !== g.elId && dogrulandi(e) && !e.sim && e.jestler.includes(g.jest) && e.puan >= 2);
   return (aday.find((e) => e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.tip === "gezen") || aday[0])?.id || null;
 }
 
@@ -257,7 +257,7 @@ Dört şeye bak: (1) doğru nesne, (2) yazı istenene yakın ve ad doğru, (3) k
 
 function dogrulamaOzet(e) {
   const d = e.dogrulama || { durum: "onaylandi" };
-  return { durum: d.durum, gerekce: d.gerekce || "", kaynak: d.kaynak || "", kontroller: d.kontroller || [], zaman: d.zaman || null };
+  return { durum: d.durum, adim: d.adim || null, sim: !!d.sim, belgeler: (d.belgeler || []).map((b) => ({ tur: b.tur, ozet: b.ozet })), gerekce: d.gerekce || "", kaynak: d.kaynak || "", kontroller: d.kontroller || [], zaman: d.zaman || null };
 }
 
 async function aiBasvuru(el, belgeler, beyan) {
@@ -453,7 +453,7 @@ async function siparisVer(b) {
 // ---- Teklif (Uber mantığı): görev önce ele teklif edilir; kabul etmezse sıradaki ele geçer ----
 function teklifDevret(g, neden) {
   const sip = S.siparisler[g.siparisId];
-  const aday = Object.values(S.eller).filter((e) => !g.denenen.includes(e.id) && dogrulandi(e) && e.jestler.includes(g.jest) && e.puan >= 2);
+  const aday = Object.values(S.eller).filter((e) => !g.denenen.includes(e.id) && dogrulandi(e) && !e.sim && e.jestler.includes(g.jest) && e.puan >= 2);
   const asil = S.eller[g.elId];
   const sonraki = aday.find((e) => e.burada && e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.nokta.ad === asil?.nokta.ad) || aday.find((e) => e.burada) || aday[0];
   if (!sonraki) {
@@ -576,11 +576,13 @@ const SIM = {
   not: ["Bu hafta sınavları kötü geçti.", "Yeni işine başladı.", "Doğum günü yarın.", "Uzak mesafe ilişkisi, bugün kampüste.", "Kedisinin adı Pamuk.", "Sabahları hep geç kalır.", "İlk konserini verdi.", "Taşınma haftası, çok yorgun.", "Mezuniyet projesini teslim etti.", "Her gün aynı simidi alır."],
   kiyafet: ["sarı atkı", "kırmızı bere", "yeşil mont", "siyah gözlük", "mavi çanta", "çizgili kazak"],
   sarki: ["Duman - Bu Akşam", "Sezen Aksu - Firuze", "Barış Manço - Gülpembe", "MFÖ - Ele Güne Karşı"],
-  aiSurer: false, sonSiparis: 0, sonCekim: 0,
+  aiSurer: false, sonSiparis: 0, sonCekim: 0, sonBasvuru: 0,
+  aday: ["Melis", "Burak", "Yağmur", "Onur", "Cansu", "Ege", "Su", "Doruk", "Pelin", "Umut", "Irmak", "Alp"],
+  tip: ["barista", "gezen", "müzisyen", "çiçekçi", "kütüphane", "kantin", "gezen"],
 };
 const sec = (a) => a[Math.floor(Math.random() * a.length)];
 async function simSiparis() {
-  const onayli = Object.values(S.eller).filter(dogrulandi);
+  const onayli = Object.values(S.eller).filter((e) => dogrulandi(e) && !e.sim);
   if (!onayli.length) return;
   const n = Math.random() < 0.5 ? 1 : Math.random() < 0.6 ? 2 : 3;
   const sucOrtagi = Math.random() < 0.5;
@@ -590,7 +592,12 @@ async function simSiparis() {
     const uygun = el.jestler.filter((j) => sucOrtagi || !["alkis", "sarki", "parola"].includes(j));
     if (!uygun.length) continue;
     const jest = sec(uygun);
-    const saat = new Date(Date.now() + (20 + i * 20) * 60000);
+    // Dilimler 09:00-21:00 içinde kalsın: akşam geç saatte simülasyon yarın gündüze plan yapar (gece kuralı reddetmesin)
+    let saat = new Date(Date.now() + (10 + i * 15) * 60000);
+    const bitis = new Date(saat.getTime() + 20 * 60000);
+    if (saat.getHours() < 9 || bitis.getHours() >= 21 || (bitis.getHours() === 20 && bitis.getMinutes() > 40)) {
+      saat = new Date(); saat.setDate(saat.getDate() + 1); saat.setHours(11 + i * 2, 0, 0, 0);
+    }
     const hh = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(Math.floor(d.getMinutes() / 20) * 20).padStart(2, "0");
     duraklar.push({ elId: el.id, jest, tur: ["alkis", "sarki", "parola"].includes(jest) ? "ortak" : "dogal", dilim: hh(saat) + "-" + hh(new Date(saat.getTime() + 20 * 60000)), sarki: jest === "sarki" ? sec(SIM.sarki) : undefined });
   }
@@ -640,6 +647,39 @@ async function simCekim() {
   if (onay) { el.cuzdan -= tutar; defter("ÇEKİM", -tutar, L(`${el.id} ${el.ad} wallet to bank (sim)`, `${el.id} ${el.ad} cüzdandan bankaya (sim)`), null); }
   olay(L(`${el.id}: withdrawal ${onay ? "approved" : "declined"} (${kayit.kaynak}), ${(tutar / 100).toFixed(2)} TL. ${gerekce}`, `${el.id}: para çekme ${onay ? "onaylandı" : "reddedildi"} (${kayit.kaynak}), ${(tutar / 100).toLocaleString("tr-TR")} TL. ${gerekce}`), onay ? "kabul" : "ret");
 }
+// Simülasyon başvuruları: belge yok, AI çağrılmaz; adımlar ve karar simüle edilir, panelde SIM etiketlidir.
+const ADIMLAR = ["yuklendi", "sifreleniyor", "kimlik_taraniyor", "sicil_taraniyor", "karar"];
+const KONTROL_ADLARI = ["kimlik_okunur", "ad_eslesiyor", "yas_18", "kimlik_gecerli", "sicil_temiz", "sicil_guncel", "oynanmamis"];
+function simBasvuruBaslat() {
+  const id = yeniId("E");
+  const tip = sec(SIM.tip);
+  const jest = { barista: ["notlu_bardak", "odenmis_hesap"], kantin: ["notlu_bardak", "iltifat_karti"], müzisyen: ["sarki"], çiçekçi: ["tek_dal_cicek"], kütüphane: ["kitap_ayraci"], gezen: ["iltifat_karti", "alkis", "bulunan_zarf"] }[tip];
+  S.eller[id] = { id, ad: sec(SIM.aday), tip, sim: true, nokta: { ad: L("Campus", "Kampüs"), lat: 41.0306 + (Math.random() - 0.5) * 0.002, lng: 29.2598 + (Math.random() - 0.5) * 0.002 }, jestler: jest, takvim: "", repertuvar: [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false, cekimler: [],
+    dogrulama: { durum: "inceleniyor", adim: "yuklendi", sim: true, zaman: saat(), simSonraki: Date.now() + 3000, belgeler: [{ tur: L("ID card", "kimlik"), ozet: crypto.randomBytes(8).toString("hex") }, { tur: L("criminal record certificate", "adli sicil kaydı"), ozet: crypto.randomBytes(8).toString("hex") }] } };
+  olay(L(`${id}: ${S.eller[id].ad} applied to become a Fate agent (${({ kantin: "canteen", "müzisyen": "musician", "çiçekçi": "florist", "kütüphane": "librarian", gezen: "walker" })[tip] || tip}). Documents uploaded, encrypting. (sim)`, `${id}: ${S.eller[id].ad} tesadüfçü olmak için başvurdu (${tip}). Belgeler yüklendi, şifreleniyor. (sim)`), "siparis");
+  // Eski simülasyon başvurularını temizle (en fazla 8 kalsın)
+  const simler = Object.values(S.eller).filter((e) => e.sim);
+  for (const e of simler.slice(0, Math.max(0, simler.length - 8))) delete S.eller[e.id];
+}
+function simBasvuruAdimi() {
+  const simdiMs = Date.now();
+  for (const e of Object.values(S.eller)) {
+    const d = e.dogrulama;
+    if (!e.sim || !d || d.durum !== "inceleniyor" || simdiMs < (d.simSonraki || 0)) continue;
+    d.simSonraki = simdiMs + 3000 + Math.random() * 3000;
+    const i = ADIMLAR.indexOf(d.adim);
+    d.adim = ADIMLAR[Math.min(i + 1, ADIMLAR.length - 1)];
+    if (d.adim !== "karar") continue;
+    const zar = Math.random();
+    const kontroller = KONTROL_ADLARI.map((ad) => ({ ad, sonuc: "gecti", not: "" }));
+    if (zar < 0.12) { kontroller[5] = { ad: "sicil_guncel", sonuc: "kaldi", not: L("Certificate is older than 6 months.", "Belge 6 aydan eski.") }; d.durum = "reddedildi"; d.gerekce = L("The criminal record certificate is older than 6 months. Upload a new one.", "Adli sicil belgesi 6 aydan eski. Yenisini yükle."); }
+    else if (zar < 0.22) { kontroller[0] = { ad: "kimlik_okunur", sonuc: "belirsiz", not: L("ID photo is blurry.", "Kimlik fotoğrafı bulanık.") }; d.durum = "eksik"; d.gerekce = L("The ID photo is not readable. Take a sharper photo.", "Kimlik fotoğrafı okunmuyor. Daha net çek."); }
+    else { d.durum = "onaylandi"; d.gerekce = L("All checks passed.", "Tüm kontroller geçti."); }
+    d.kontroller = kontroller; d.kaynak = "sim"; d.zaman = saat();
+    olay(L(`${e.id}: ${e.ad} ${d.durum === "onaylandi" ? "approved, now a Fate agent" : d.durum === "eksik" ? "needs a new document" : "rejected"}. ${d.gerekce} (sim)`, `${e.id}: ${e.ad} ${d.durum === "onaylandi" ? "onaylandı, artık tesadüfçü" : d.durum === "eksik" ? "yeni belge yüklemeli" : "reddedildi"}. ${d.gerekce} (sim)`), d.durum === "onaylandi" ? "kabul" : "ret");
+  }
+}
+
 setInterval(async () => {
   if (!AYAR.sim) return;
   try {
@@ -650,6 +690,8 @@ setInterval(async () => {
       SIM.aiSurer = true; SIM.sonSiparis = simdiMs;
       simSiparis().catch(() => {}).finally(() => { SIM.aiSurer = false; kaydet(); });
     }
+    if (simdiMs - SIM.sonBasvuru > 35000 + Math.random() * 25000) { SIM.sonBasvuru = simdiMs; simBasvuruBaslat(); }
+    simBasvuruAdimi();
     if (!SIM.aiSurer && simdiMs - SIM.sonCekim > 90000) {
       SIM.sonCekim = simdiMs; SIM.aiSurer = true;
       simCekim().catch(() => {}).finally(() => { SIM.aiSurer = false; kaydet(); });
@@ -682,7 +724,7 @@ const rotalar = [
     const belgeler = [belgeKaydet(b.kimlik, L("ID card", "kimlik")), belgeKaydet(b.sicil, L("criminal record certificate", "adli sicil kaydı")), b.selfie ? belgeKaydet(b.selfie, L("face photo", "yüz fotoğrafı")) : null].filter(Boolean);
     if (belgeler.length < 2) { belgeler.forEach((x) => belgeSil(x.id)); return [400, { hata: L("Could not read the document, take the photo again", "Belge okunamadı, tekrar çek") }]; }
     const beyan = { ad_soyad: String(b.adSoyad || el.ad).slice(0, 60), dogum_yili: b.dogumYili || null };
-    el.dogrulama = { durum: "inceleniyor", zaman: saat(), belgeler: belgeler.map((x) => ({ tur: x.tur, ozet: x.ozet })) };
+    el.dogrulama = { durum: "inceleniyor", adim: "ai_inceliyor", zaman: saat(), belgeler: belgeler.map((x) => ({ tur: x.tur, ozet: x.ozet })) };
     olay(L(`${el.id}: ${el.ad} uploaded documents (encrypted). AI is reviewing.`, `${el.id}: ${el.ad} belgelerini yükledi (şifreli). AI inceliyor.`), "siparis");
     kaydet();
     const ai = await aiBasvuru(el, belgeler, beyan);
