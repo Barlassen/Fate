@@ -30,11 +30,11 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
   const [ozel, ozelSec] = useState(false);
   const [ozelAd, ozelAdYaz] = useState("");
   const sarkili = secim?.jest === "sarki";
-  const sarkiAdi = ozel ? ozelAd.trim() : sarki;
+  const sarkiAdi = ozelAd.trim(); // gönderen şarkıyı kendisi yazar
 
   function jestSec(el, jest) {
     sec({ el, jest });
-    sarkiSec(el.repertuvar?.[0] || "");
+    sarkiSec("");
     ozelSec(false);
     ozelAdYaz("");
   }
@@ -45,7 +45,7 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
       jest,
       tur: ortakJest(jest) ? "ortak" : "dogal",
       dilim,
-      ...(sarkili && { sarki: sarkiAdi, ozelSarki: ozel }),
+      ...(sarkili && { sarki: sarkiAdi, ozelSarki: false }),
       nokta: nokta.ad,
       lat: nokta.lat,
       lng: nokta.lng,
@@ -99,21 +99,7 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
           {sarkili && (
             <>
               <B>{t("g.sarki")}</B>
-              <View style={satir}>
-                {secim.el.repertuvar?.map((ad) => (
-                  <Cip
-                    key={ad}
-                    title={ad}
-                    secili={!ozel && sarki === ad}
-                    onPress={() => {
-                      ozelSec(false);
-                      sarkiSec(ad);
-                    }}
-                  />
-                ))}
-                <Cip title={t("g.ozelSarki")} secili={ozel} onPress={() => ozelSec(true)} />
-              </View>
-              {ozel && <Girdi etiket={t("g.ozelSarkiAd")} value={ozelAd} onChangeText={ozelAdYaz} />}
+              <Girdi value={ozelAd} onChangeText={ozelAdYaz} placeholder={t("g.sarkiYaz")} autoCapitalize="words" />
             </>
           )}
           <B>{t("g.dilim")}</B>
