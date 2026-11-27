@@ -1,4 +1,6 @@
 # Tesadüf A.Ş. (I2): Güven, El Seçimi ve Para Sistemi
+
+> **Not (19:20):** Bu brifing kod görülmeden yazıldı. Gerçek alan ve uç nokta adları için `API.md` ve `server/server.js` geçerlidir; uygulanacak işler `prompts/` altındadır.
 ### Agent brifingi · 27.11.2026 · sürüm 1
 
 **Bu belge ne:** Müşteri güveni, ellerin bulunması, seçilmesi ve ödenmesi, para girişi ve yapay zekânın parayı nasıl kontrol ettiği için ortak referans. Ürün tasarımı, bu gecenin MVP'si ve sahne cümleleri tek yerde toplandı.
