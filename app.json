@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "Tesadüf",
-    "slug": "tesaduf",
+    "name": "Fate",
+    "slug": "fate",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tesaduf.app"
     },
     "android": {
       "package": "com.tesaduf.app",
@@ -24,8 +25,8 @@
       ]
     },
     "web": {
-      "name": "Tesadüf A.Ş.",
-      "shortName": "Tesadüf",
+      "name": "Fate",
+      "shortName": "Fate",
       "lang": "tr",
       "favicon": "./assets/favicon.png"
     },

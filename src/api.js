@@ -51,6 +51,8 @@ export const elKayit = (e) => post("/api/el/kayit", e);      // → { el }
 export const elGetir = (id) => get(`/api/el/${id}`);          // → { el, gorevler[] }
 export const buradayim = (id, konum, burada = true) => post(`/api/el/${id}/burada`, { burada, ...(konum || {}) });
 export const kanitGonder = (gorevId, fotoBase64) => post(`/api/gorev/${gorevId}/kanit`, { foto: fotoBase64 });
+export const teklifKabul = (gorevId) => post(`/api/gorev/${gorevId}/kabul`);
+export const teklifReddet = (gorevId) => post(`/api/gorev/${gorevId}/reddet`);
 // durum: "hedef_geldi" | "yaptim" | "teslim" | "istemedi" | "gelmedi" | "elle_onay"
 export const gorevDurum = (gorevId, durum) => post(`/api/gorev/${gorevId}/durum`, { durum });
 

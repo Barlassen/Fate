@@ -60,3 +60,12 @@ Sunucu: `server/server.js` (port 3000). Ekranlar sunucuya **doğrudan fetch atma
 ## Ortak UI (`src/ui.js`)
 `R` (renkler), `Ekran({baslik, alt, sag})`, `Kart({renk})`, `B` (kalın), `Y({soluk})`, `Btn({title, onPress, tur: ana|yesil|kirmizi|mavi|acik, yukleniyor, disabled})`, `Girdi({etiket, ...TextInput})`, `Cip({title, secili, onPress})`, `Hata({metin})`, `Bant({metin, renk})`, `titret()`, `fotoCek({kamera}) → {uri, base64} | null`.
 Veri çekme: `usePoll(() => elGetir(id), 2000, [id])` → `{ veri, hata, yenile }`.
+
+## Teklif akışı (Uber mantığı) — yeni
+- Sipariş kabul edilince her görev önce ele **teklif** edilir: `durum: "teklif"`, `teklifKalanSn` (60 sn'den geri sayar).
+- El kabul ederse `durum: "atandi"`, reddederse ya da süre dolarsa görev sıradaki uygun ele teklif edilir; kimse kalmazsa `iade`.
+- Rotalar: `POST /api/gorev/:id/kabul`, `POST /api/gorev/:id/reddet`. `src/api.js` fonksiyonları: `teklifKabul(gorevId)`, `teklifReddet(gorevId)`.
+- Gönderen tarafında `teklif` = "El aranıyor", `atandi` = "El bulundu".
+
+## Yönetim paneli — yeni
+- Sahne ekranı uygulamadan çıktı. Ekibin kendi paneli sunucudan servis edilir: `http://<laptop>:3000/panel` (dosyalar `server/panel/`). Veri: `GET /api/sahne`.

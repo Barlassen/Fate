@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fate Operasyon</title>
+<style>
+  :root {
+    --zemin: #FFFFFF;
+    --yazi: #000000;
+    --soluk: #5E5E5E;
+    --cizgi: #E2E2E2;
+    --hafif: #F6F6F6;
+    --yesil: #05A357;
+    --kirmizi: #E11900;
+    --sari: #FFC043;
+    font-size: 13px;
+  }
+  :root.buyuk { font-size: 19px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--zemin); color: var(--yazi); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 1rem; line-height: 1.4; -webkit-font-smoothing: antialiased;
+  }
+  .sayi { font-variant-numeric: tabular-nums; }
+
+  header {
+    display: flex; align-items: center; gap: 1.5rem;
+    padding: 0 1.5rem; height: 3.6rem; border-bottom: 1px solid var(--yazi);
+  }
+  header h1 { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+  .ai { font-size: 1rem; font-weight: 600; }
+  .ai.acik { color: var(--yesil); }
+  .ai.kapali { background: var(--sari); padding: 0.15rem 0.5rem; }
+  .bosluk { flex: 1; }
+  .saat { font-size: 1.15rem; font-weight: 600; }
+  .baglanti { color: var(--kirmizi); font-weight: 600; }
+
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 0;
+    background: var(--yazi); color: var(--zemin); border: 1px solid var(--yazi);
+    padding: 0.3rem 0.75rem; white-space: nowrap;
+  }
+  button:hover { background: #333; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button.ikincil { background: var(--zemin); color: var(--yazi); }
+  button.ikincil:hover { background: var(--hafif); }
+  button.kucuk { font-size: 0.85rem; padding: 0.2rem 0.6rem; }
+
+  main { padding: 0 1.5rem 3rem; }
+
+  .kasa {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    border-bottom: 1px solid var(--cizgi);
+  }
+  .kasa > div { padding: 1rem 1rem 0.9rem 0; }
+  .kasa > div + div { padding-left: 1rem; border-left: 1px solid var(--cizgi); }
+  .kasa .ad { font-size: 0.85rem; color: var(--soluk); }
+  .kasa .deger { font-size: 1.75rem; font-weight: 600; margin-top: 0.15rem; white-space: nowrap; }
+  .kasa .net .deger { font-weight: 800; }
+  .kasa .net .ad { color: var(--yazi); font-weight: 600; }
+  .dipnot { font-size: 0.85rem; color: var(--soluk); padding: 0.4rem 0 0; }
+
+  .kart {
+    background: var(--yazi); color: var(--zemin);
+    padding: 1.2rem 1.5rem; margin: 1rem -1.5rem 0;
+  }
+  .kart .metin { font-size: 1.9rem; font-weight: 700; line-height: 1.25; }
+  .kart .soru { font-size: 1.15rem; margin-top: 0.5rem; color: #CFCFCF; }
+  .kart .no { font-size: 0.85rem; color: #A6A6A6; margin-bottom: 0.4rem; }
+
+  .izgara { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 2rem; margin-top: 1.4rem; }
+  .alt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin-top: 1.8rem; }
+
+  h2 {
+    font-size: 0.9rem; font-weight: 700; margin: 0; padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--yazi); display: flex; align-items: baseline; gap: 0.6rem;
+  }
+  h2 .not { font-weight: 400; color: var(--soluk); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-weight: 600; font-size: 0.8rem; color: var(--soluk);
+    padding: 0.4rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--cizgi); white-space: nowrap;
+  }
+  td { padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+  th.sag, td.sag { text-align: right; white-space: nowrap; }
+  th:last-child, td:last-child { padding-right: 0; }
+  td.yazi-kirmizi { color: var(--kirmizi); }
+  :root.buyuk .izgara { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+  .soluk { color: var(--soluk); }
+  .kalin { font-weight: 700; }
+  .bos { color: var(--soluk); padding: 0.8rem 0; }
+
+  /* Siparişler */
+  .sip > td { padding-top: 0.75rem; }
+  .sip .no { font-weight: 700; font-size: 1.1rem; }
+  .sip .maske { letter-spacing: -0.05em; color: var(--soluk); }
+  .sip .gerekce { max-width: 26rem; }
+  .gorevler > td { padding: 0 0 0.9rem 1.2rem; }
+  .gorevler table { table-layout: fixed; }
+  .gorevler table td, .gorevler table th { font-size: 0.92rem; border-bottom-color: var(--hafif); overflow-wrap: break-word; }
+  .gorevler td button { margin-top: 0.25rem; display: block; }
+  .gorevler table th { font-size: 0.75rem; }
+  .ret > td { padding: 0.1rem 0 0.9rem; }
+  .ret .baslik { font-size: 2.2rem; font-weight: 800; color: var(--kirmizi); line-height: 1.1; }
+  .ret .neden { font-size: 1.15rem; margin-top: 0.3rem; max-width: 50rem; }
+
+  .etiket { display: inline-block; font-weight: 600; white-space: nowrap; }
+  .etiket.sari { background: var(--sari); color: var(--yazi); padding: 0 0.35rem; }
+  .etiket.yesil { color: var(--yesil); }
+  .etiket.kirmizi { color: var(--kirmizi); }
+  .etiket.soluk { color: var(--soluk); font-weight: 500; }
+  .kalan { font-weight: 700; }
+
+  /* Olaylar */
+  .olay td { font-size: 0.92rem; }
+  .olay .z { width: 4.6rem; color: var(--soluk); white-space: nowrap; }
+  .olay.o-ret .m, .olay.o-dur .m { color: var(--kirmizi); }
+  .olay.o-bilgi .m { color: var(--soluk); }
+  .olay.o-kart .m { font-weight: 700; }
+  .olay .tur { width: 1px; white-space: nowrap; }
+
+  .uyari {
+    background: var(--kirmizi); color: var(--zemin); padding: 0.5rem 1.5rem; font-weight: 600;
+    margin: 0 -1.5rem;
+  }
+
+  @media (max-width: 1100px) {
+    .izgara, .alt { grid-template-columns: minmax(0, 1fr); }
+    .kasa { grid-template-columns: repeat(3, 1fr); }
+    .kasa > div:nth-child(4) { border-left: 0; padding-left: 0; }
+  }
+  @media (max-width: 640px) {
+    header { padding: 0 1rem; gap: 0.8rem; }
+    main { padding: 0 1rem 2rem; }
+    .kart, .uyari { margin-left: -1rem; margin-right: -1rem; }
+    .kasa { grid-template-columns: repeat(2, 1fr); }
+    .kasa > div { border-left: 0 !important; padding-left: 0 !important; }
+    .tablo-kap { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fate</h1>
+  <span id="ai" class="ai"></span>
+  <span id="baglanti" class="baglanti"></span>
+  <span class="bosluk"></span>
+  <span id="saat" class="saat sayi"></span>
+  <button id="sifirla" class="ikincil kucuk" type="button">Demoyu sıfırla</button>
+</header>
+<main>
+  <div id="uyari"></div>
+  <section id="kasa"></section>
+  <div id="kart"></div>
+  <div class="izgara">
+    <section>
+      <h2>Siparişler <span id="sipSay" class="not"></span></h2>
+      <div class="tablo-kap" id="siparisler"><div class="bos">Yükleniyor.</div></div>
+    </section>
+    <section>
+      <h2>Olaylar <span class="not">son 25</span></h2>
+      <div id="olaylar"></div>
+    </section>
+  </div>
+  <div class="alt">
+    <section>
+      <h2>Tesadüfçüler</h2>
+      <div class="tablo-kap" id="eller"></div>
+    </section>
+    <section>
+      <h2>Defter <span class="not">son 15 satır</span></h2>
+      <div class="tablo-kap" id="defter"></div>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var sorgu = new URLSearchParams(location.search);
+  if (sorgu.get("buyuk") === "1") document.documentElement.classList.add("buyuk");
+
+  var $ = function (id) { return document.getElementById(id); };
+  var kac = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var tlBicim = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var tl = function (k) {
+    var n = Number(k || 0) / 100;
+    return (n < 0 ? "−" : "") + tlBicim.format(Math.abs(n)) + " TL";
+  };
+
+  // Sunucunun olay metinlerindeki süs işaretlerini sadeleştir
+  var temiz = function (m) {
+    return String(m || "")
+      .replace(/\s*[✓✔]/g, "")
+      .replace(/\s+—\s+/g, ": ")
+      .replace(/—/g, "-")
+      .replace(/"([^"]*)"/g, "$1")
+      .replace(/!/g, "");
+  };
+
+  var SIP_DURUM = {
+    inceleniyor: ["AI inceliyor", "sari"],
+    kabul: ["Yürüyor", ""],
+    reddedildi: ["Reddedildi", "kirmizi"],
+    bitti: ["Bitti", "yesil"]
+  };
+  var GOREV_DURUM = {
+    teklif: ["Teklif", "sari"],
+    atandi: ["Atandı", ""],
+    el_burada: ["Tesadüfçü burada", ""],
+    hedef_geliyor: ["Hedef geliyor", "sari"],
+    kanit_inceleniyor: ["Kanıt inceleniyor", "soluk"],
+    elle_onay_bekliyor: ["Manuel onay bekliyor", "sari"],
+    onaylandi: ["Onaylandı", ""],
+    kanit_ret: ["Kanıt reddedildi", "kirmizi"],
+    teslim: ["Teslim", "yesil"],
+    istemedi: ["Hedef istemedi", "kirmizi"],
+    gelmedi: ["Hedef gelmedi", "kirmizi"],
+    iade: ["İade", "soluk"]
+  };
+  var OLAY_TUR = { ret: ["ret", "kirmizi"], kabul: ["kabul", "yesil"], sinyal: ["sinyal", "sari"], kart: ["kart", ""], dur: ["durdu", "kirmizi"], siparis: ["sipariş", ""] };
+
+  var etiket = function (cift) {
+    return '<span class="etiket ' + (cift[1] || "") + '">' + kac(cift[0]) + "</span>";
+  };
+  var kaynakAd = function (k) {
+    var s = String(k || "");
+    if (!s) return "";
+    if (s.indexOf("AI") === 0) return "AI kararı";
+    if (s.indexOf("kural") === 0) return "kural";
+    if (s.indexOf("yedek") === 0) return "yedek kurallar";
+    return s;
+  };
+
+  function kasaCiz(k) {
+    var kalem = [
+      ["Giren", k.giren, ""],
+      ["Tesadüfçülere ödenen", k.ellere, ""],
+      ["Komisyon", k.komisyon, ""],
+      ["İade", k.iade, ""],
+      ["Emanette", k.emanette, ""],
+      ["Şirkete kalan (net)", k.sirketNet, "net"]
+    ];
+    $("kasa").innerHTML =
+      '<div class="kasa">' + kalem.map(function (x) {
+        return '<div class="' + x[2] + '"><div class="ad">' + x[0] + '</div><div class="deger sayi">' + tl(x[1]) + "</div></div>";
+      }).join("") + "</div>" +
+      '<div class="dipnot">Vergi öncesi, sanki para.</div>';
+  }
+
+  function kartCiz(siparisler) {
+    var s = siparisler.filter(function (x) { return x.kart; })[0];
+    $("kart").innerHTML = s
+      ? '<div class="kart"><div class="no">' + kac(s.id) + " kart açıldı, " + kac(s.hedefMaske) + " için</div>" +
+        '<div class="metin">' + kac(s.kart) + '</div><div class="soru">Sen kime göndereceksin?</div></div>'
+      : "";
+  }
+
+  function gorevAksiyon(g) {
+    if (g.durum === "elle_onay_bekliyor") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="elle_onay">Manuel onayla</button>';
+    if (g.durum === "onaylandi") return '<button class="kucuk" data-gorev="' + kac(g.id) + '" data-durum="teslim">Teslim edildi say</button>';
+    return "";
+  }
+
+  function gorevDurum(g) {
+    var h = etiket(GOREV_DURUM[g.durum] || [g.durum, ""]);
+    if (g.durum === "teklif") {
+      h += ' <span class="soluk">' + kac(g.elAd || g.elId || "?") + " düşünüyor, </span>" +
+           '<span class="kalan sayi">' + (g.teklifKalanSn == null ? "?" : g.teklifKalanSn) + " sn</span>";
+      if (g.denenen > 1) h += ' <span class="soluk">(' + g.denenen + ". tesadüfçü)</span>";
+    }
+    return h;
+  }
+
+  function gorevTablo(gorevler) {
+    if (!gorevler || !gorevler.length) return "";
+    return '<table><colgroup><col style="width:6%"><col style="width:12%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:21%"><col style="width:11%"><col style="width:11%"></colgroup>' +
+      '<thead><tr><th>Görev</th><th>Sürpriz</th><th>Nokta</th><th>Saat</th><th>Tesadüfçü</th><th>Durum</th><th>Onay</th><th>Son sinyal</th></tr></thead><tbody>' +
+      gorevler.map(function (g) {
+        return "<tr>" +
+          '<td class="soluk sayi">' + kac(g.id) + "</td>" +
+          '<td class="kalin">' + kac(g.jestAd || "") + "</td>" +
+          "<td>" + kac(g.nokta || "") + "</td>" +
+          '<td class="soluk sayi" style="white-space:nowrap">' + kac(g.dilim || "") + "</td>" +
+          "<td>" + kac(g.elAd || "") + "</td>" +
+          "<td>" + gorevDurum(g) + gorevAksiyon(g) + "</td>" +
+          "<td>" + (g.onayTuru ? kac(g.onayTuru) : g.aiKarar && g.durum === "kanit_ret" ? '<span class="soluk">' + kac(g.aiKarar) + "</span>" : '<span class="soluk">-</span>') + "</td>" +
+          "<td>" + (g.sinyal ? kac(g.sinyal) + (g.sinyalZaman ? ' <span class="soluk sayi">' + kac(g.sinyalZaman.slice(0, 5)) + "</span>" : "") : '<span class="soluk">-</span>') + "</td>" +
+          "</tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  function siparisCiz(siparisler) {
+    $("sipSay").textContent = siparisler.length ? "en yeni " + siparisler.length : "";
+    if (!siparisler.length) { $("siparisler").innerHTML = '<div class="bos">Henüz sipariş yok. Uygulamadan bir tesadüf gönderin.</div>'; return; }
+    var h = '<table><thead><tr><th>No</th><th>Saat</th><th>Hedef</th><th>Gönderen</th><th>Durum</th><th>Karar</th><th>Gerekçe</th><th class="sag">Fiyat</th></tr></thead>';
+    siparisler.forEach(function (s) {
+      var ret = s.durum === "reddedildi";
+      var maske = function (v) { return /^█+$/.test(v || "") ? '<span class="maske">' + kac(v) + "</span>" : kac(v); };
+      var durum = etiket(SIP_DURUM[s.durum] || [s.durum, ""]);
+      if (!ret && s.toplam) durum += ' <span class="soluk sayi">' + s.ulasti + "/" + s.toplam + " ulaştı</span>";
+      h += "<tbody>";
+      h += '<tr class="sip">' +
+        '<td class="no sayi">' + kac(s.id) + "</td>" +
+        '<td class="soluk sayi">' + kac(s.zaman || "") + "</td>" +
+        "<td>" + maske(s.hedefMaske) + "</td>" +
+        "<td>" + maske(s.gonderen) + "</td>" +
+        "<td>" + (ret ? "" : durum) + (s.sucOrtagi ? '<div class="soluk">suç ortaklı</div>' : "") + "</td>" +
+        '<td title="' + kac(s.kaynak || "") + '">' + kac(kaynakAd(s.kaynak)) + "</td>" +
+        '<td class="gerekce">' + (ret ? "" : kac(s.gerekce || "")) + "</td>" +
+        '<td class="sag sayi kalin">' + (s.fiyat ? tl(s.fiyat) : "") + "</td>" +
+        "</tr>";
+      if (ret) {
+        h += '<tr class="ret"><td colspan="8"><div class="baslik">Reddedildi</div><div class="neden">' + kac(s.gerekce || "") + "</div></td></tr>";
+      } else if (s.gorevler && s.gorevler.length) {
+        h += '<tr class="gorevler"><td colspan="8">' + gorevTablo(s.gorevler) + "</td></tr>";
+      }
+      h += "</tbody>";
+    });
+    $("siparisler").innerHTML = h + "</table>";
+  }
+
+  function olayCiz(olaylar) {
+    if (!olaylar || !olaylar.length) { $("olaylar").innerHTML = '<div class="bos">Henüz olay yok.</div>'; return; }
+    $("olaylar").innerHTML = "<table><tbody>" + olaylar.slice(0, 25).map(function (o) {
+      var t = OLAY_TUR[o.tur];
+      return '<tr class="olay o-' + kac(o.tur || "bilgi") + '"><td class="z sayi">' + kac(o.z) + '</td><td class="tur">' + (t ? etiket(t) : "") + '</td><td class="m">' + kac(temiz(o.metin)) + "</td></tr>";
+    }).join("") + "</tbody></table>";
+  }
+
+  function ellerCiz(eller) {
+    if (!eller || !eller.length) { $("eller").innerHTML = '<div class="bos">Kayıtlı tesadüfçü yok.</div>'; return; }
+    $("eller").innerHTML = '<table><thead><tr><th>Ad</th><th>Tip</th><th>Nokta</th><th>Burada</th><th class="sag">Cüzdan</th><th class="sag">Puan</th></tr></thead><tbody>' +
+      eller.map(function (e) {
+        var burada = e.burada
+          ? '<span class="etiket yesil">burada</span>' + (e.konumDogrulandi ? ' <span class="soluk">konum doğru</span>' : "")
+          : '<span class="soluk">-</span>';
+        return '<tr><td class="kalin">' + kac(e.ad) + '</td><td class="soluk">' + kac(e.tip) + "</td><td>" + kac(e.nokta || "") + "</td><td>" + burada +
+          '</td><td class="sag sayi">' + tl(e.cuzdan) + '</td><td class="sag sayi">' + kac(e.puan) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  function defterCiz(defter) {
+    if (!defter || !defter.length) { $("defter").innerHTML = '<div class="bos">Defter boş.</div>'; return; }
+    $("defter").innerHTML = '<table><thead><tr><th>Saat</th><th>Tür</th><th class="sag">Tutar</th><th style="padding-left:1rem">Açıklama</th></tr></thead><tbody>' +
+      defter.slice(0, 15).map(function (d) {
+        var renk = d.tur === "RET" ? "kirmizi" : "";
+        return '<tr><td class="soluk sayi">' + kac(d.z) + '</td><td class="kalin ' + (renk ? "yazi-" + renk : "") + '">' + kac((d.tur === "EL" ? "TESADÜFÇÜ" : d.tur) +
+          '</td><td class="sag sayi">' + tl(d.tutar) + '</td><td class="soluk" style="padding-left:1rem">' + kac(d.aciklama) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  function aiCiz(ai) {
+    var acik = ai === true || String(ai || "").indexOf("açık") === 0;
+    var el = $("ai");
+    el.className = "ai " + (acik ? "acik" : "kapali");
+    el.textContent = acik ? "AI açık" : "AI kapalı, yedek kurallar çalışıyor";
+  }
+
+  var son = null;
+  function ciz(v) {
+    son = v;
+    aiCiz(v.ai);
+    kasaCiz(v.kasa || {});
+    var sip = v.siparisler || [];
+    kartCiz(sip);
+    siparisCiz(sip);
+    olayCiz(v.olaylar);
+    ellerCiz(v.eller);
+    defterCiz(v.defter);
+  }
+
+  var bekliyor = false;
+  function yenile() {
+    if (bekliyor) return;
+    bekliyor = true;
+    fetch("/api/sahne", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (v) { $("baglanti").textContent = ""; ciz(v); })
+      .catch(function () { $("baglanti").textContent = "Sunucuya ulaşılamadı. Node sunucusunun açık olduğunu kontrol et."; })
+      .then(function () { bekliyor = false; });
+  }
+
+  function uyar(m) {
+    $("uyari").innerHTML = m ? '<div class="uyari">' + kac(m) + "</div>" : "";
+    if (m) setTimeout(function () { $("uyari").innerHTML = ""; }, 6000);
+  }
+
+  function gonder(yol, govde) {
+    return fetch(yol, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.hata || "HTTP " + r.status); return j; }); });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-gorev]");
+    if (!b) return;
+    b.disabled = true;
+    gonder("/api/gorev/" + encodeURIComponent(b.getAttribute("data-gorev")) + "/durum", { durum: b.getAttribute("data-durum") })
+      .then(function () { uyar(""); })
+      .catch(function (err) { uyar(b.getAttribute("data-gorev") + ": " + err.message); })
+      .then(yenile);
+  });
+
+  $("sifirla").addEventListener("click", function () {
+    if (!confirm("Demo sıfırlansın mı? Tüm siparişler, defter ve fotoğraflar silinir, 6 örnek tesadüfçü yeniden yüklenir.")) return;
+    gonder("/api/sifirla").then(function () { uyar(""); }).catch(function (err) { uyar("Sıfırlanamadı: " + err.message); }).then(yenile);
+  });
+
+  function saatCiz() { $("saat").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+  saatCiz();
+  setInterval(saatCiz, 1000);
+  yenile();
+  setInterval(yenile, 1500);
+})();
+</script>
+</body>
+</html>

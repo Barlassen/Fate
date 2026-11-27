@@ -1,53 +1,232 @@
-// ORTAK DOSYA — sahibi: koordinatör. Rol seçici + ekran yönlendirme.
-// Web'de doğrudan açmak için: ?rol=gonderen | ?rol=el&id=E1 | ?rol=ortak&kod=1234 | ?rol=sahne | ?rol=ayar
 import React, { useState } from "react";
-import { View, Text, Pressable, Platform, StyleSheet } from "react-native";
+import {
+  Platform,
+  Pressable,
+  View,
+  Text,
+  StatusBar as NativeStatus,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { R } from "./src/ui";
+import { Theme, B, Y } from "./src/ui";
 import Gonderen from "./src/ekranlar/Gonderen";
 import El from "./src/ekranlar/El";
 import SucOrtagi from "./src/ekranlar/SucOrtagi";
-import Sahne from "./src/ekranlar/Sahne";
 import Ayar from "./src/ekranlar/Ayar";
 
-const ROLLER = [
-  { id: "gonderen", ad: "Gönder", C: Gonderen },
-  { id: "el", ad: "El", C: El },
-  { id: "ortak", ad: "Ortak", C: SucOrtagi },
-  { id: "sahne", ad: "Sahne", C: Sahne },
-  { id: "ayar", ad: "Ayar", C: Ayar },
-];
-
-function ilkParametreler() {
-  if (Platform.OS !== "web" || typeof window === "undefined") return {};
+const screens = { gonderen: Gonderen, el: El, ortak: SucOrtagi, ayar: Ayar };
+function initial() {
+  if (Platform.OS !== "web") return {};
   const q = new URLSearchParams(window.location.search);
   return { rol: q.get("rol"), id: q.get("id"), kod: q.get("kod") };
 }
-
-export default function App() {
-  const p = ilkParametreler();
-  const [rol, setRol] = useState(ROLLER.some((r) => r.id === p.rol) ? p.rol : "gonderen");
-  const Aktif = ROLLER.find((r) => r.id === rol).C;
+function Link({ label, onPress, dark = false }) {
   return (
-    <View style={{ flex: 1, backgroundColor: R.bg }}>
-      <StatusBar style="dark" />
-      <View style={{ flex: 1 }}>
-        <Aktif baslangic={p} rolDegistir={setRol} />
-      </View>
-      <View style={st.alt}>
-        {ROLLER.map((r) => (
-          <Pressable key={r.id} onPress={() => setRol(r.id)} style={st.sekme}>
-            <Text style={[st.sekmeYazi, rol === r.id && st.sekmeAktif]}>{r.ad}</Text>
-          </Pressable>
-        ))}
-      </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: "center" }}
+    >
+      <Text style={{ fontWeight: "600", color: dark ? "white" : "#545454" }}>{label}</Text>
+    </Pressable>
+  );
+}
+function Arrow({ dark }) {
+  const color = dark ? "white" : "black";
+  return (
+    <View style={{ width: 30, height: 24, justifyContent: "center" }}>
+      <View style={{ height: 2, backgroundColor: color }} />
+      <View
+        style={{
+          position: "absolute",
+          right: 1,
+          width: 13,
+          height: 13,
+          borderRightWidth: 2,
+          borderTopWidth: 2,
+          borderColor: color,
+          transform: [{ rotate: "45deg" }],
+        }}
+      />
     </View>
   );
 }
-
-const st = StyleSheet.create({
-  alt: { flexDirection: "row", borderTopWidth: 1, borderTopColor: R.cizgi, backgroundColor: "#fff", paddingBottom: Platform.OS === "web" ? 6 : 18, paddingTop: 6 },
-  sekme: { flex: 1, alignItems: "center", paddingVertical: 8 },
-  sekmeYazi: { fontSize: 14, color: R.soluk, paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: "transparent" },
-  sekmeAktif: { color: R.yazi, fontWeight: "700", borderBottomColor: R.yazi },
-});
+// A stop-to-stop route and a stack of coins identify the two sides.
+function Mark({ dark }) {
+  if (dark)
+    return (
+      <View style={{ width: 65, height: 50 }}>
+        {[0, 1, 2].map((i) => (
+          <View
+            key={i}
+            style={{
+              position: "absolute",
+              top: 24 - i * 7,
+              left: i * 2,
+              width: 47,
+              height: 18,
+              borderRadius: 24,
+              borderColor: "white",
+              borderWidth: 2,
+              backgroundColor: "black",
+            }}
+          />
+        ))}
+      </View>
+    );
+  return (
+    <View style={{ width: 70, height: 50 }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 7,
+          top: 22,
+          width: 47,
+          height: 18,
+          borderLeftWidth: 2,
+          borderTopWidth: 2,
+          borderColor: "black",
+        }}
+      />
+      <View
+        style={{
+          position: "absolute",
+          left: 1,
+          top: 32,
+          width: 14,
+          height: 14,
+          borderRadius: 8,
+          borderWidth: 3,
+        }}
+      />
+      <View
+        style={{ position: "absolute", left: 51, top: 16, width: 13, height: 13, backgroundColor: "black" }}
+      />
+    </View>
+  );
+}
+function Opening({ go, last }) {
+  const wide = useWindowDimensions().width >= 720;
+  return (
+    <ScrollView
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: "center",
+        padding: 24,
+        width: "100%",
+        maxWidth: 960,
+        alignSelf: "center",
+        gap: 18,
+      }}
+    >
+      <B style={{ fontSize: 34, letterSpacing: -1.5 }}>Modunu seç</B>
+      <View style={{ flexDirection: wide ? "row" : "column", gap: 12 }}>
+        {["gonderen", "el"].map((id, i) => (
+          <Pressable
+            key={id}
+            accessibilityRole="button"
+            onPress={() => go(id)}
+            style={{
+              flexGrow: 1,
+              flexBasis: wide ? 0 : "auto",
+              padding: 22,
+              minHeight: 184,
+              backgroundColor: i ? "black" : "#F6F6F6",
+              borderRadius: 8,
+              justifyContent: "space-between",
+              gap: 17,
+            }}
+          >
+            <Mark dark={i} />
+            <View>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <B style={{ fontSize: 36, letterSpacing: -1.7, color: i ? "white" : "black" }}>
+                  {i ? "Kazan" : "Gönder"}
+                </B>
+                <Arrow dark={i} />
+              </View>
+              <Y style={{ color: i ? "#AFAFAF" : "#545454" }}>
+                {i ? "Bir görev yap, ücretini al." : "Birine tesadüf gönder."}
+              </Y>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ alignItems: "flex-start" }}>
+        <Link label="Suç ortağıyım" onPress={() => go("ortak")} />
+        {last && (
+          <Link label={"Son modun: " + (last === "el" ? "Kazan" : "Gönder")} onPress={() => go(last)} />
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+export default function App() {
+  const [params] = useState(initial),
+    [last, remember] = useState(() => {
+      try {
+        return ["gonderen", "el"].find((v) => v === localStorage.getItem("tesadufMod"));
+      } catch {
+        return null;
+      }
+    }),
+    [role, setRole] = useState(Object.hasOwn(screens, params.rol) ? params.rol : ""),
+    dark = role === "el";
+  function go(r) {
+    setRole(r);
+    if (["el", "gonderen"].includes(r)) {
+      remember(r);
+      try {
+        localStorage.setItem("tesadufMod", r);
+      } catch {}
+    }
+  }
+  const Screen = screens[role];
+  return (
+    <Theme.Provider value={dark}>
+      <View
+        style={{
+          flex: 1,
+          paddingTop: Platform.OS === "android" ? NativeStatus.currentHeight : 0,
+          paddingBottom: Platform.OS === "android" ? 24 : 0,
+          backgroundColor: dark ? "black" : "white",
+        }}
+      >
+        <StatusBar style={dark ? "light" : "dark"} />
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 12,
+            minHeight: 58,
+            borderBottomWidth: 1,
+            borderColor: dark ? "#1F1F1F" : "#E2E2E2",
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mod seçimine dön"
+            onPress={() => go("")}
+            style={{ flex: 1, paddingLeft: 8 }}
+          >
+            <B style={{ fontSize: 24, letterSpacing: -1.35 }}>Tesadüf</B>
+          </Pressable>
+          {["el", "gonderen"].includes(role) && (
+            <Link
+              dark={dark}
+              label={dark ? "Gönder’e geç" : "Kazan’a geç"}
+              onPress={() => go(dark ? "gonderen" : "el")}
+            />
+          )}
+          <Link
+            dark={dark}
+            label={role === "ayar" ? "Mod seç" : "Ayar"}
+            onPress={() => go(role === "ayar" ? "" : "ayar")}
+          />
+        </View>
+        {Screen ? <Screen baslangic={params} /> : <Opening go={go} last={last} />}
+      </View>
+    </Theme.Provider>
+  );
+}
