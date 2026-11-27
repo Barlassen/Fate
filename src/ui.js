@@ -88,7 +88,7 @@ export function Ekran({ children, baslik, alt, sag }) {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 18, paddingBottom: 28, gap: 10 }}
+        contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 18, paddingBottom: Platform.OS === "ios" ? 28 : 22, gap: 10 }}
       >
         {(baslik || sag) && (
           <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
@@ -107,11 +107,12 @@ export function Ekran({ children, baslik, alt, sag }) {
 export const Kart = ({ children, style }) => (
   <View style={[{ paddingVertical: 10, gap: 8 }, style]}>{children}</View>
 );
-export function Btn({ title, onPress, tur = "ana", disabled, yukleniyor, style }) {
+export function Btn({ title, onPress, tur = "ana", disabled, yukleniyor, style, kucuk }) {
   const dark = useDark(),
     primary = tur !== "acik",
-    bg = dark ? (primary ? "#FFF" : "#1F1F1F") : primary ? "#000" : "#EEE",
-    ink = dark === primary ? "#000" : "#FFF";
+    renkli = { yesil: R.yesil, kirmizi: R.kirmizi, mavi: R.mavi }[tur],
+    bg = renkli || (dark ? (primary ? "#FFF" : "#1F1F1F") : primary ? "#000" : "#EEE"),
+    ink = renkli ? "#FFF" : dark === primary ? "#000" : "#FFF";
   return (
     <Pressable
       accessibilityRole="button"
@@ -135,7 +136,7 @@ export function Btn({ title, onPress, tur = "ana", disabled, yukleniyor, style }
       {yukleniyor ? (
         <ActivityIndicator color={ink} />
       ) : (
-        <Text style={{ fontSize: 16, fontWeight: "700", color: ink }}>{title}</Text>
+        <Text numberOfLines={kucuk ? 1 : undefined} style={{ fontSize: kucuk ? 14 : 16, fontWeight: "700", color: ink }}>{title}</Text>
       )}
     </Pressable>
   );
@@ -189,8 +190,8 @@ export function Cip({ title, secili, onPress }) {
 export const Hata = ({ metin }) => (metin ? <Y style={{ color: R.kirmizi }}>{metin}</Y> : null);
 export const Bant = ({ metin, renk = R.ana2 }) =>
   metin ? (
-    <View style={{ padding: 12, backgroundColor: renk }}>
-      <Text style={{ fontSize: 16, fontWeight: "700" }}>{metin}</Text>
+    <View style={{ paddingVertical: 12, paddingHorizontal: 14, backgroundColor: renk, borderRadius: 8 }}>
+      <Text style={{ fontSize: 16, fontWeight: "700", color: "#000" }}>{metin}</Text>
     </View>
   ) : null;
 export function titret() {

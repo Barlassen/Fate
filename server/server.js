@@ -404,6 +404,13 @@ const rotalar = [
   ["POST", /^\/api\/el\/kayit$/, (b) => {
     const id = yeniId("E");
     const n = b.nokta || {};
+    // Haritadan pinlenen konum: aynı adlı ama uzak bir nokta varsa ad çakışmasın
+    if (n.lat != null && n.lng != null) {
+      const ad0 = String(n.ad || "Seçilen konum").slice(0, 40);
+      let ad1 = ad0, k = 2;
+      while (Object.values(S.eller).some((e) => e.nokta.ad === ad1 && mesafeM(e.nokta, n) > 150)) ad1 = `${ad0} ${k++}`;
+      n.ad = ad1;
+    }
     S.eller[id] = { id, ad: String(b.ad || "Tesadüfçü").slice(0, 30), tip: b.tip || "gezen", nokta: { ad: n.ad || "Hackathon salonu", lat: n.lat ?? 41.0309, lng: n.lng ?? 29.2596, x: n.x ?? Math.random() * 0.8 + 0.1, y: n.y ?? Math.random() * 0.8 + 0.1 }, jestler: b.jestler?.length ? b.jestler : ["iltifat_karti", "alkis"], takvim: b.takvim || "", repertuvar: b.repertuvar || [], puan: 3, cuzdan: 0, burada: false, konumDogrulandi: false };
     olay(`Yeni tesadüfçü kaydoldu: ${S.eller[id].ad} (${S.eller[id].tip}, ${S.eller[id].nokta.ad})`);
     return { el: S.eller[id] };

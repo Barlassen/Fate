@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { ortakGetir, ortakSinyal, usePoll } from "../api";
 import { Ekran, B, Y, Btn, Girdi, R } from "../ui";
 import { kapali, durumAdi, sinyalMetni, useIslem, IslemHatasi, Onay } from "./el/ortak";
+import { t } from "../dil";
 
 function Durak({ g, kod, yenile, index }) {
   const { mesgul, hata, calistir } = useIslem(),
@@ -17,7 +18,7 @@ function Durak({ g, kod, yenile, index }) {
     });
   return (
     <View style={{ borderTopWidth: 1, borderColor: R.cizgi, paddingTop: 18, paddingBottom: 8, gap: 5 }}>
-      <Y soluk>{index + 1}. durak</Y>
+      <Y soluk>{t("o.durak", { n: index + 1 })}</Y>
       <B style={{ fontSize: 23 }}>{g.nokta}</B>
       <Y>{g.jestAd}</Y>
       <Y soluk>{g.dilim}</Y>
@@ -26,18 +27,18 @@ function Durak({ g, kod, yenile, index }) {
       ) : (
         <>
           <Y style={{ marginVertical: 5 }}>{sinyalMetni(g.sinyal) || durumAdi[g.durum]}</Y>
-          <Btn title="Geliyoruz (2 dk)" onPress={() => bildir("geliyoruz")} disabled={disabled} />
-          <Btn title="Geldik" tur="acik" onPress={() => bildir("geldik")} disabled={disabled} />
+          <Btn title={t("o.geliyoruz")} onPress={() => bildir("geliyoruz")} disabled={disabled} />
+          <Btn title={t("o.geldik")} tur="acik" onPress={() => bildir("geldik")} disabled={disabled} />
           <Btn
-            title={g.uzatildi ? "Gecikme bildirildi" : "15 dk gecikiyoruz"}
+            title={g.uzatildi ? t("o.gecikti") : t("o.gecik")}
             tur="acik"
             onPress={() => bildir("gecik")}
             disabled={disabled || g.uzatildi}
           />
-          <Btn title="Bugün gelmiyoruz" tur="acik" onPress={() => setOnay(true)} disabled={disabled} />
+          <Btn title={t("o.gelmiyoruz")} tur="acik" onPress={() => setOnay(true)} disabled={disabled} />
           {onay && (
             <Onay
-              soru="Bu durağı iptal edelim mi?"
+              soru={t("o.gelmiyoruzSoru")}
               onayla={() => bildir("gelmiyoruz")}
               vazgec={() => setOnay(false)}
               disabled={!!mesgul}
@@ -49,7 +50,7 @@ function Durak({ g, kod, yenile, index }) {
             onPress={() => bildir("bu_o")}
             style={{ alignSelf: "flex-start", padding: 12, opacity: disabled ? 0.45 : 1 }}
           >
-            <B style={{ fontSize: 15 }}>Bu o</B>
+            <B style={{ fontSize: 15, textDecorationLine: "underline" }}>{t("o.buO")}</B>
           </Pressable>
         </>
       )}
@@ -62,11 +63,11 @@ function Panel({ kod, cik }) {
   const s = veri?.siparis;
   return (
     <Ekran
-      alt="Suç ortağı"
-      baslik={s?.hedefAd || "Duraklar"}
-      sag={<Btn title="Çık" tur="acik" onPress={cik} />}
+      alt={t("o.baslik")}
+      baslik={s?.hedefAd || t("o.duraklar")}
+      sag={<Btn title={t("o.cik")} tur="acik" onPress={cik} />}
     >
-      <Y soluk>Telefonun sesini kapat.</Y>
+      <B style={{ fontSize: 16 }}>{t("o.sessiz")}</B>
       <IslemHatasi hata={hata} />
       {!s && !hata && <ActivityIndicator />}
       {s?.gorevler.map((g, i) => (
@@ -88,9 +89,9 @@ export default function SucOrtagi({ baslangic }) {
     });
   if (kod) return <Panel key={kod} kod={kod} cik={() => setKod("")} />;
   return (
-    <Ekran alt="Suç ortağı" baslik="Kodu gir">
+    <Ekran alt={t("o.baslik")} baslik={t("o.kodGir")}>
       <Girdi
-        etiket="Gönderenin paylaştığı dört haneli kod"
+        etiket={t("o.kodEtiket")}
         keyboardType="number-pad"
         maxLength={4}
         value={girdi}
@@ -100,7 +101,7 @@ export default function SucOrtagi({ baslangic }) {
         onChangeText={(v) => setGirdi(v.replace(/\D/g, ""))}
       />
       <IslemHatasi hata={hata} />
-      <Btn title="Durakları aç" disabled={girdi.length !== 4} yukleniyor={!!mesgul} onPress={gir} />
+      <Btn title={t("o.ac")} disabled={girdi.length !== 4} yukleniyor={!!mesgul} onPress={gir} />
     </Ekran>
   );
 }

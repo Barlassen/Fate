@@ -7,6 +7,7 @@ import Map from "../tasarim/Harita";
 import Gorev from "./el/Gorev";
 import Kayit from "./el/Kayit";
 import { kapali, useIslem, IslemHatasi } from "./el/ortak";
+import { t, tv } from "../dil";
 
 async function konumAl() {
   try {
@@ -33,10 +34,10 @@ function Panel({ id, cik }) {
         !burada
           ? ""
           : !konum
-            ? "Konumsuz"
+            ? "k.konumsuz"
             : yanit.el.konumDogrulandi
-              ? "Konum doğrulandı"
-              : "Noktaya " + yanit.el.mesafe + " m",
+              ? "k.dogrulandi"
+              : "mesafe:" + yanit.el.mesafe,
       );
       await yenile();
     });
@@ -54,21 +55,14 @@ function Panel({ id, cik }) {
   const current = active.find((g) => g.durum !== "teklif");
   const tasks = offers.length ? offers : active;
   const instruction =
-    current &&
-    !offers.length &&
-    !historical &&
-    {
-      notlu_bardak: "Notu bardağa yaz.",
-      ikram: "İkramın etiketini hazırla.",
-      iltifat_karti: "Notu karta yaz.",
-      alkis: "Sinyali bekle, sonra alkışla.",
-      sarki: "Sinyali bekle, sonra şarkıyı çal.",
-    }[current.jest];
+    current && !offers.length && !historical
+      ? t(current.durum === "onaylandi" ? "k.talimat.teslim" : "k.talimat." + current.jest)
+      : "";
   const overlay = el && (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Kazanç geçmişi"
+        accessibilityLabel={t("k.cuzdan")}
         onPress={() => showHistory((v) => !v)}
         style={{
           position: "absolute",
@@ -91,11 +85,12 @@ function Panel({ id, cik }) {
             top: 72,
             paddingHorizontal: 16,
             paddingVertical: 9,
-            backgroundColor: "#141414",
+            backgroundColor: "white",
             borderRadius: 8,
+            maxWidth: "90%",
           }}
         >
-          <Y>{current.durum === "onaylandi" ? "Jesti teslim et." : instruction}</Y>
+          <B style={{ fontSize: 16, color: "#000" }}>{instruction}</B>
         </View>
       )}
     </>
@@ -108,12 +103,12 @@ function Panel({ id, cik }) {
         {el &&
           (historical ? (
             <>
-              <B style={{ fontSize: 30 }}>Kazanç geçmişi</B>
-              {history.length === 0 && <Y soluk>Henüz kapanan görev yok.</Y>}
+              <B style={{ fontSize: 30 }}>{t("k.gecmis")}</B>
+              {history.length === 0 && <Y soluk>{t("k.gecmisBos")}</Y>}
               {history.map((g) => (
                 <Gorev key={g.id} g={g} yenile={yenile} />
               ))}
-              <Btn title="Görevlere dön" onPress={() => showHistory(false)} />
+              <Btn title={t("k.gorevlereDon")} onPress={() => showHistory(false)} />
             </>
           ) : (
             <>
@@ -129,16 +124,24 @@ function Panel({ id, cik }) {
               {!tasks.length && (
                 <>
                   <Y soluk>{el.ad}</Y>
-                  <B style={{ fontSize: 28 }}>{el.burada ? "Çevrimiçisin" : "Çevrimdışısın"}</B>
-                  <Y>{el.nokta}</Y>
-                  {!!sonuc && el.burada && <Y soluk>{sonuc}</Y>}
-                  <Btn
-                    style={!el.burada && { width: 86, height: 86, borderRadius: 43, alignSelf: "center" }}
-                    title={el.burada ? "Çevrimdışı ol" : "Başla"}
-                    onPress={yoklama}
-                    yukleniyor={!!islem.mesgul}
-                  />
-                  <Btn title="El değiştir" tur="acik" onPress={cik} />
+                  <B style={{ fontSize: 28, letterSpacing: -1 }}>
+                    {el.burada ? t("k.cevrimici", { nokta: el.nokta }) : t("k.cevrimdisi")}
+                  </B>
+                  {!el.burada && <Y soluk>{el.nokta}</Y>}
+                  {!!sonuc && el.burada && (
+                    <Y soluk>{sonuc.startsWith("mesafe:") ? t("k.mesafe", { m: sonuc.slice(7) }) : t(sonuc)}</Y>
+                  )}
+                  {el.burada ? (
+                    <Btn title={t("k.cevrimdisiOl")} tur="acik" onPress={yoklama} yukleniyor={!!islem.mesgul} />
+                  ) : (
+                    <Btn
+                      style={{ width: 104, height: 104, borderRadius: 52, alignSelf: "center", marginVertical: 10 }}
+                      title={t("k.basla")}
+                      onPress={yoklama}
+                      yukleniyor={!!islem.mesgul}
+                    />
+                  )}
+                  <Btn title={t("k.degistir")} tur="acik" onPress={cik} />
                 </>
               )}
             </>
@@ -151,7 +154,7 @@ function Giris({ sec, kaydol }) {
   const { veri, hata } = usePoll(elListesi, 5000, []);
   return (
     <Map>
-      <Ekran baslik="Ben kimim?" alt="Kazan">
+      <Ekran baslik={t("k.benKimim")} alt={t("app.kazan")}>
         <IslemHatasi hata={hata} />
         {!veri && !hata && <ActivityIndicator />}
         {veri?.eller.map((e) => (
@@ -172,10 +175,10 @@ function Giris({ sec, kaydol }) {
               <B>{e.ad}</B>
               <Y soluk>{e.nokta}</Y>
             </View>
-            <Y soluk>{e.tip}</Y>
+            <Y soluk>{tv("tip." + e.tip, e.tip)}</Y>
           </Pressable>
         ))}
-        <Btn title="Yeni el ol" onPress={kaydol} />
+        <Btn title={t("k.ol")} onPress={kaydol} />
       </Ekran>
     </Map>
   );

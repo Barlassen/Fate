@@ -3,14 +3,14 @@ import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
 import { fotoUrl, gorevDurum, kanitGonder, tl, teklifKabul, teklifReddet } from "../../api";
 import { B, Bant, Btn, Kart, R, Y, fotoCek, titret } from "../../ui";
 import { kapali, durumAdi, sinyalMetni, useIslem, IslemHatasi, Onay } from "./ortak";
+import { t } from "../../dil";
 
 function Tanima({ g }) {
-  if (g.tanimaKilitli) return <Y soluk>Tanıma bilgisi Başla’ya basınca açılır.</Y>;
+  if (g.tanimaKilitli) return <Y soluk>{t("k.kilitli")}</Y>;
   if (!g.tanima) return null;
   const { metin, fotoUrl: yol, filigran } = g.tanima;
   return (
     <View style={{ gap: 6 }}>
-      <B>Hedef: {g.hedefAd}</B>
       <Y>{metin?.replace(/\s*\u00b7\s*/g, ", ")}</Y>
       {!!yol && (
         <View style={{ height: 220, backgroundColor: R.yazi, overflow: "hidden", borderRadius: 12 }}>
@@ -35,7 +35,7 @@ function Tanima({ g }) {
           </View>
         </View>
       )}
-      {!!yol && <Y soluk>Görev bitince silinir.</Y>}
+      {!!yol && <Y soluk>{t("k.silinir")}</Y>}
     </View>
   );
 }
@@ -62,7 +62,7 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
   const kanit = () =>
     calistir("kanit", async () => {
       const f = await fotoCek({ kamera: true });
-      if (!f?.base64) throw new Error("Fotoğraf alınamadı. Kamera iznini kontrol edip tekrar çekebilirsin.");
+      if (!f?.base64) throw new Error(t("k.fotoYok"));
       setGonderiliyor(true);
       try {
         await kanitGonder(g.id, f.base64);
@@ -87,12 +87,15 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
       });
     return (
       <Kart>
-        <Y soluk>Görev teklifi</Y>
-        <B style={{ fontSize: 32 }}>{g.jestAd}</B>
-        <Y>{g.nokta}</Y>
-        <Y soluk>{g.dilim}</Y>
-        <B style={{ fontSize: 36, color: R.yesil }}>{tl(g.ucret)}</B>
-        <Y soluk>{g.teklifKalanSn} sn kaldı</Y>
+        <Y soluk>{t("k.teklif")}</Y>
+        <B style={{ fontSize: 34, letterSpacing: -1.2, lineHeight: 38 }}>{g.jestAd}</B>
+        <Y>{g.nokta}, {g.dilim}</Y>
+        <B style={{ fontSize: 44, letterSpacing: -1.5, color: R.yesil, marginTop: 6 }}>{tl(g.ucret)}</B>
+        
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <View />
+          <B style={{ fontVariant: ["tabular-nums"] }}>{t("k.kalan", { sn: g.teklifKalanSn ?? 0 })}</B>
+        </View>
         <View style={{ height: 4, backgroundColor: "#545454" }}>
           <View
             style={{
@@ -102,8 +105,8 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
             }}
           />
         </View>
-        <Btn title="Kabul et" disabled={!!mesgul} onPress={() => cevap(teklifKabul)} />
-        <Btn title="Reddet" tur="acik" disabled={!!mesgul} onPress={() => cevap(teklifReddet)} />
+        <Btn title={t("k.kabul")} disabled={!!mesgul} onPress={() => cevap(teklifKabul)} style={{ minHeight: 60, marginTop: 10 }} />
+        <Btn title={t("k.reddet")} tur="acik" disabled={!!mesgul} onPress={() => cevap(teklifReddet)} />
         <IslemHatasi hata={hata} />
       </Kart>
     );
@@ -139,22 +142,23 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
         {g.nokta}, {g.dilim}
       </Y>
       <B style={{ fontSize: 25 }}>{g.jestAd}</B>
+      {!!g.hedefAd && <B>{t("k.hedef", { ad: g.hedefAd })}</B>}
       <Y>{g.metin}</Y>
       {!!g.yazi && <B style={{ fontSize: 30 }}>{g.yazi.replace(/^[“"«]|[”"»]$/g, "")}</B>}
       {!!g.sarki && <B>{g.sarki}</B>}
-      <Y soluk>Görev ücreti {tl(g.ucret)}</Y>
+      <Y soluk>{t("k.ucret", { ucret: tl(g.ucret) })}</Y>
       <Tanima g={g} />
-      {g.tanimaKilitli && basla && <Btn title="Başla" onPress={basla} yukleniyor={basliyor} />}
-      <B>{inceleniyor ? "AI bakıyor" : durumAdi[g.durum] || g.durum}</B>
-      {g.durum !== "elle_onay_bekliyor" && !!g.aiKarar && <Y>{g.aiKarar}</Y>}
+      {g.tanimaKilitli && basla && <Btn title={t("k.basla")} onPress={basla} yukleniyor={basliyor} />}
+      <B>{inceleniyor ? t("k.aiBakiyor") : durumAdi[g.durum]}</B>
+      {["kanit_ret", "kanit_inceleniyor"].includes(g.durum) && !!g.aiKarar && <Y>{g.aiKarar}</Y>}
       {inceleniyor && <ActivityIndicator color={R.ana} />}
       {hazir && !g.tanimaKilitli && (
         <>
-          {g.tur === "dogal" && g.tanima && g.durum !== "kanit_ret" && g.sinyal !== "El: hedefi gördüm" && (
-            <Btn title="Hedefi gördüm" tur="mavi" disabled={kilitli} onPress={() => durum("hedef_geldi")} />
+          {g.tur === "dogal" && g.tanima && !["kanit_ret", "hedef_geliyor"].includes(g.durum) && (
+            <Btn title={t("k.gordum")} tur="mavi" disabled={kilitli} onPress={() => durum("hedef_geldi")} />
           )}
           <Btn
-            title={fotografli ? (g.durum === "kanit_ret" ? "Tekrar çek" : "Fotoğraf çek") : "Yaptım"}
+            title={fotografli ? (g.durum === "kanit_ret" ? t("k.tekrarCek") : t("k.fotoCek")) : t("k.yaptim")}
             disabled={kilitli}
             onPress={fotografli ? kanit : () => durum("yaptim")}
           />
@@ -162,19 +166,18 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
       )}
       {g.durum === "elle_onay_bekliyor" && (
         <>
-          <Y>Operatör onayı bekleniyor</Y>
           {!!g.aiKarar && <Y soluk>{g.aiKarar}</Y>}
         </>
       )}
       {g.durum === "onaylandi" && (
-        <Btn title="Teslim ettim" tur="yesil" disabled={kilitli} onPress={() => durum("teslim")} />
+        <Btn title={t("k.teslim")} tur="yesil" style={{ minHeight: 60 }} disabled={kilitli} onPress={() => durum("teslim")} />
       )}
       {onay ? (
         <Onay
           soru={
             onay === "istemedi"
-              ? "Hedef istemedi mi? Kalan duraklar da durdurulur."
-              : "Hedef gelmedi mi? Bekleme ücreti 20 TL alırsın."
+              ? t("k.istemediSoru")
+              : t("k.gelmediSoru")
           }
           onayla={() => durum(onay)}
           disabled={kilitli}
@@ -182,8 +185,8 @@ export default function Gorev({ g, yenile, basla, basliyor }) {
         />
       ) : (
         <>
-          <Btn tur="acik" title="Hedef istemedi" disabled={kilitli} onPress={() => setOnay("istemedi")} />
-          <Btn tur="acik" title="Hedef gelmedi" disabled={kilitli} onPress={() => setOnay("gelmedi")} />
+          <Btn tur="acik" title={t("k.istemedi")} disabled={kilitli} onPress={() => setOnay("istemedi")} />
+          <Btn tur="acik" title={t("k.gelmedi")} disabled={kilitli} onPress={() => setOnay("gelmedi")} />
         </>
       )}
       <IslemHatasi hata={hata} />

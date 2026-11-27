@@ -7,8 +7,9 @@ import { Bolum, Karar, Uyari } from "./gonderen/Gorunum";
 import Takip from "./gonderen/Takip";
 
 import Map from "../tasarim/Harita";
+import { t } from "../dil";
 
-const adimlar = ["Kimden geliyor?", "Durak seçimi", "Tanıma bilgisi", "Sipariş özeti"];
+const adimlar = ["g.adim0", "g.adim1", "g.adim2", "g.adim3"];
 const bos = {
   gonderen: "",
   hedefAd: "",
@@ -20,24 +21,32 @@ const bos = {
   notlar: "",
 };
 const alanlar = [
-  ["saat", "Tahmini geliş saati", "19:10 civarı"],
-  ["kiyafet", "Kıyafeti veya görünüşü", "Sarı atkı, siyah sırt çantası"],
-  ["aliskanlik", "Alışkanlık", "Latte söyler"],
-  ["not", "Diğer ayrıntılar", "Adını yüksek sesle söyleme"],
+  ["saat", "g.saat", "g.saatOrnek"],
+  ["kiyafet", "g.kiyafet", "g.kiyafetOrnek"],
+  ["aliskanlik", "g.aliskanlik", "g.aliskanlikOrnek"],
+  ["not", "g.not", "g.notOrnek"],
 ];
 // Sekme değişince kabul edilen siparişe aynı oturumda dönebilmek için.
 let sonSiparis = null;
 
-function Secenekler({ baslik, liste, secili, sec }) {
+function Secenekler({ baslik, liste, secili, sec, onek }) {
   return (
     <>
       <B>{baslik}</B>
       <View style={satir}>
         {liste.map((s) => (
-          <Cip key={s} title={s} secili={secili === s} onPress={() => sec(s)} />
+          <Cip key={s} title={t(onek + s)} secili={secili === s} onPress={() => sec(s)} />
         ))}
       </View>
     </>
+  );
+}
+function Ozet({ ad, deger }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 12, paddingVertical: 3 }}>
+      <Y soluk style={{ width: 110 }}>{ad}</Y>
+      <Y style={{ flex: 1, fontWeight: "600" }}>{deger}</Y>
+    </View>
   );
 }
 function Kutu({ metin, deger, degistir }) {
@@ -72,6 +81,7 @@ export default function Gonderen({ baslangic, rolDegistir }) {
   return (
     <Sihirbaz
       key={sirasi}
+      siparisId={sirasi === 0 && /^S\d+$/.test(baslangic?.id || "") ? baslangic.id : null}
       yeni={() => {
         sonSiparis = null;
         sifirla((s) => s + 1);
@@ -95,7 +105,7 @@ function Inceleme() {
     return () => hareket.stop();
   }, [ilerleme]);
   return (
-    <Ekran baslik="Yapay zekâ siparişini inceliyor">
+    <Ekran baslik={t("g.inceleniyor")} alt={t("g.incelemeAlt")}>
       <View
         accessibilityRole="progressbar"
         onLayout={(e) => olc(e.nativeEvent.layout.width)}
@@ -121,7 +131,7 @@ function Inceleme() {
   );
 }
 
-function Sihirbaz({ yeni }) {
+function Sihirbaz({ yeni, siparisId }) {
   const [adim, adimSec] = useState(-1);
   const { veri: yerler, hata: yerHata, yenile } = usePoll(noktalar, 30000, []);
   const [nokta, secNokta] = useState("");
@@ -146,31 +156,31 @@ function Sihirbaz({ yeni }) {
   const [hata, hataYaz] = useState("");
   const [bekliyor, beklet] = useState(false);
   const kilit = useRef(false);
-  const [sonuc, sonucYaz] = useState(() => (sonSiparis?.adres === sunucuAdresi() ? sonSiparis.karar : null));
+  const [sonuc, sonucYaz] = useState(() =>
+    siparisId ? { id: siparisId, durum: "kabul" } : sonSiparis?.adres === sunucuAdresi() ? sonSiparis.karar : null,
+  );
   const alan = (ad, deger) => formYaz((f) => ({ ...f, [ad]: deger }));
   function git(adim) {
     hataYaz("");
     adimSec(adim);
   }
   function ileri() {
-    if (adim === -1 && !form.hedefAd.trim()) return hataYaz("Hedefin ilk adını gir.");
+    if (adim === -1 && !form.hedefAd.trim()) return hataYaz(t("g.hHedef"));
     if (adim === 2 && foto && !onay)
-      return hataYaz("Fotoğrafı paylaşmak için onay ver veya fotoğrafı kaldır.");
+      return hataYaz(t("g.hFotoOnay"));
     if (adim === 0 && (!form.gonderen.trim() || !form.hedefAd.trim()))
-      return hataYaz("Adını ve hedefin ilk adını gir.");
-    if (adim === 1 && !duraklar.length) return hataYaz("En az bir durak ekle.");
+      return hataYaz(t("g.hGonderen"));
+    if (adim === 1 && !duraklar.length) return hataYaz(t("g.hDurak"));
     if (adim === 1 && !form.sucOrtagi && duraklar.some((d) => d.tur === "ortak"))
-      return hataYaz(
-        "Sepette suç ortağı gerektiren durak var. Durağı sil veya önceki adımdan suç ortağını aç.",
-      );
+      return hataYaz(t("g.hOrtak"));
     if (adim === 2 && !Object.values(tanima).some((v) => v.trim()) && !(foto?.base64 && onay))
-      return hataYaz("En az bir tanıma alanı doldur veya paylaşımını onayladığın bir fotoğraf seç.");
+      return hataYaz(t("g.hTanima"));
     git(adim + 1);
   }
   async function fotografSec() {
     const f = await fotoCek({ kamera: false });
     if (!f) return;
-    if (!f.base64) return hataYaz("Fotoğraf okunamadı. Başka bir fotoğraf seç.");
+    if (!f.base64) return hataYaz(t("g.hFoto"));
     fotoYaz(f);
     onayVer(false);
     hataYaz("");
@@ -191,7 +201,7 @@ function Sihirbaz({ yeni }) {
         duraklar: duraklar.map(({ nokta, jestAd, ...d }) => d),
       });
       if (!siparis?.id || !["kabul", "reddedildi"].includes(siparis.durum))
-        throw Error("Sipariş yanıtı okunamadı.");
+        throw Error(t("g.hYanit"));
       const karar = { ...siparis, sucOrtagi: form.sucOrtagi };
       if (siparis.durum === "kabul")
         sonSiparis = {
@@ -200,7 +210,7 @@ function Sihirbaz({ yeni }) {
         };
       sonucYaz(karar);
     } catch (e) {
-      hataYaz("Sipariş gönderilemedi. " + e.message + ". " + baglantiHatasi);
+      hataYaz(t("g.hGonder", { hata: String(e.message || "").replace(/\.$/, "") }));
     } finally {
       kilit.current = false;
       beklet(false);
@@ -211,9 +221,9 @@ function Sihirbaz({ yeni }) {
   if (sonuc?.durum === "reddedildi")
     return map(
       <Ekran>
-        <Karar baslik="Reddedildi" gerekce={sonuc.gerekce} kaynak={sonuc.kaynak} />
+        <Karar baslik={t("g.reddedildi")} gerekce={sonuc.gerekce} kaynak={sonuc.kaynak} />
         <Btn
-          title="Düzelt"
+          title={t("g.duzelt")}
           onPress={() => {
             sonucYaz(null);
             git(0);
@@ -225,12 +235,14 @@ function Sihirbaz({ yeni }) {
   return map(
     <Ekran
       key={adim}
-      baslik={adim === -1 ? "Kime tesadüf?" : adimlar[adim]}
-      alt={adim === -1 ? "Gönder" : `Adım ${adim + 1} / 4`}
+      baslik={adim === -1 ? t("g.kime") : t(adimlar[adim])}
+      alt={adim === -1 ? t("app.gonder") : t("g.adim", { n: adim + 1 })}
     >
       {adim === -1 && (
         <Girdi
-          placeholder="Hedefin ilk adı"
+          placeholder={t("g.hedefAd")}
+          autoFocus={Platform.OS === "web"}
+          returnKeyType="next"
           value={form.hedefAd}
           onChangeText={(v) => alan("hedefAd", v)}
           onSubmitEditing={ileri}
@@ -239,24 +251,26 @@ function Sihirbaz({ yeni }) {
       {adim === 0 && (
         <>
           <Bolum>
-            <Girdi etiket="Gönderenin adı" value={form.gonderen} onChangeText={(v) => alan("gonderen", v)} />
-            <Y soluk>Kart gün sonunda adınla açılır.</Y>
+            <Girdi etiket={t("g.gonderen")} value={form.gonderen} onChangeText={(v) => alan("gonderen", v)} />
+            <Y soluk>{t("g.gonderenAlt")}</Y>
           </Bolum>
           <Bolum>
             <Girdi
-              etiket="Hedefin telefonu (isteğe bağlı)"
+              etiket={t("g.tel")}
               keyboardType="phone-pad"
               value={form.hedefTel}
               onChangeText={(v) => alan("hedefTel", v)}
             />
             <Secenekler
-              baslik="Yakınlığınız"
+              baslik={t("g.iliski")}
+              onek="iliski."
               liste={["partner", "aile", "arkadaş", "iş arkadaşı", "diğer"]}
               secili={form.iliski}
               sec={(v) => alan("iliski", v)}
             />
             <Secenekler
-              baslik="Jestin tonu"
+              baslik={t("g.ton")}
+              onek="ton."
               liste={["sıcak", "komik", "şiirsel"]}
               secili={form.ton}
               sec={(v) => alan("ton", v)}
@@ -265,16 +279,16 @@ function Sihirbaz({ yeni }) {
           <Bolum>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <B>Suç ortağım var</B>
-                <Y soluk>Hedefe eşlik edecek kişi.</Y>
+                <B>{t("g.ortakVar")}</B>
+                <Y soluk>{t("g.ortakAlt")}</Y>
               </View>
               <Switch
-                accessibilityLabel="Suç ortağım var"
+                accessibilityLabel={t("g.ortakVar")}
                 value={form.sucOrtagi}
                 onValueChange={(v) => alan("sucOrtagi", v)}
               />
             </View>
-            <Kutu metin="Anonim kalmak istiyorum" deger={form.anonim} degistir={(v) => alan("anonim", v)} />
+            <Kutu metin={t("g.anonim")} deger={form.anonim} degistir={(v) => alan("anonim", v)} />
           </Bolum>
         </>
       )}
@@ -293,37 +307,37 @@ function Sihirbaz({ yeni }) {
       {adim === 2 && (
         <>
           <Bolum>
-            <Y soluk>{form.hedefAd} için en az bir tanıma bilgisi ekle.</Y>
+            <Y soluk>{t("g.tanimaAlt", { ad: form.hedefAd })}</Y>
             {alanlar.map(([ad, etiket, ornek]) => (
               <Girdi
                 key={ad}
-                etiket={etiket}
-                placeholder={ornek}
+                etiket={t(etiket)}
+                placeholder={t(ornek)}
                 value={tanima[ad]}
                 onChangeText={(v) => tanimaYaz((eski) => ({ ...eski, [ad]: v }))}
               />
             ))}
           </Bolum>
           <Bolum>
-            <B>Fotoğraf (isteğe bağlı)</B>
+            <B>{t("g.foto")}</B>
             {foto && (
               <Image
-                accessibilityLabel="Seçilen fotoğraf"
+                accessibilityLabel={t("g.foto")}
                 source={{ uri: foto.uri }}
                 resizeMode="contain"
                 style={{ height: 160, width: "100%" }}
               />
             )}
-            <Btn title={foto ? "Fotoğrafı değiştir" : "Fotoğraf seç"} tur="acik" onPress={fotografSec} />
+            <Btn title={foto ? t("g.fotoDegistir") : t("g.fotoSec")} tur="acik" onPress={fotografSec} />
             {foto && (
               <>
                 <Kutu
-                  metin="Bu kişiyi tanıyorum ve fotoğrafı paylaşma hakkım var."
+                  metin={t("g.fotoOnay")}
                   deger={onay}
                   degistir={onayVer}
                 />
                 <Btn
-                  title="Fotoğrafı kaldır"
+                  title={t("g.fotoKaldir")}
                   tur="acik"
                   onPress={() => {
                     fotoYaz(null);
@@ -338,33 +352,31 @@ function Sihirbaz({ yeni }) {
       {adim === 3 && (
         <>
           <Bolum>
-            <B>Gönderen: {form.gonderen}</B>
-            <B>Hedef: {form.hedefAd}</B>
-            <Y>Yakınlık: {form.iliski}</Y>
-            <Y>Ton: {form.ton}</Y>
-            <Y>{form.sucOrtagi ? "Suç ortağı var" : "Doğal tanıma"}</Y>
-            {form.hedefTel.trim() !== "" && <Y>{form.hedefTel}</Y>}
-            {form.anonim && <Y>Anonim kalma isteği var.</Y>}
+            <Ozet ad={t("g.ozGonderen")} deger={form.gonderen} />
+            <Ozet ad={t("g.ozHedef")} deger={form.hedefAd} />
+            <Ozet ad={t("g.ozIliski")} deger={t("iliski." + form.iliski)} />
+            <Ozet ad={t("g.ozTon")} deger={t("ton." + form.ton)} />
+            <Ozet ad={t("g.ozOrtak")} deger={form.sucOrtagi ? t("g.var") : t("g.yok")} />
+            {form.hedefTel.trim() !== "" && <Ozet ad={t("g.tel")} deger={form.hedefTel} />}
+            {form.anonim && <Y style={{ color: R.kirmizi }}>{t("g.ozAnonim")}</Y>}
           </Bolum>
           <Sepet duraklar={duraklar} />
           <Bolum>
-            <B>Tanıma bilgisi</B>
+            <B>{t("g.adim2")}</B>
             {alanlar
               .filter(([ad]) => tanima[ad].trim())
               .map(([ad, etiket]) => (
-                <Y key={ad}>
-                  {etiket}: {tanima[ad]}
-                </Y>
+                <Ozet key={ad} ad={t(etiket)} deger={tanima[ad]} />
               ))}
             {foto && (
               <Y>
-                {onay ? "Onaylı fotoğraf eklenecek." : "Paylaşım onayı verilmedi, fotoğraf gönderilmeyecek."}
+                {onay ? t("g.ozFotoVar") : t("g.ozFotoYok")}
               </Y>
             )}
           </Bolum>
           <Bolum>
             <Girdi
-              etiket="Sipariş notu (isteğe bağlı)"
+              etiket={t("g.siparisNot")}
               multiline
               value={form.notlar}
               onChangeText={(v) => alan("notlar", v)}
@@ -374,10 +386,12 @@ function Sihirbaz({ yeni }) {
       )}
       <Uyari metin={hata} />
       <Btn
-        title={adim === 3 ? "Tesadüf iste · " + tl(fiyat(duraklar)) : "Devam"}
+        title={adim === 3 ? t("g.iste", { fiyat: tl(fiyat(duraklar)) }) : t("genel.devam")}
+        style={adim === 3 && { minHeight: 58 }}
+        yukleniyor={bekliyor}
         onPress={adim === 3 ? gonder : ileri}
       />
-      {adim >= 0 && <Btn title="Geri" tur="acik" onPress={() => git(adim - 1)} />}
+      {adim >= 0 && <Btn title={t("genel.geri")} tur="acik" onPress={() => git(adim - 1)} />}
     </Ekran>,
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { t, useDil } from "./src/dil";
 import {
   Platform,
   Pressable,
@@ -6,6 +7,7 @@ import {
   Text,
   StatusBar as NativeStatus,
   ScrollView,
+  KeyboardAvoidingView,
   useWindowDimensions,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -120,7 +122,7 @@ function Opening({ go, last }) {
         gap: 18,
       }}
     >
-      <B style={{ fontSize: 34, letterSpacing: -1.5 }}>Modunu seç</B>
+      <B style={{ fontSize: 34, letterSpacing: -1.5 }}>{t("app.modSec")}</B>
       <View style={{ flexDirection: wide ? "row" : "column", gap: 12 }}>
         {["gonderen", "el"].map((id, i) => (
           <Pressable
@@ -142,44 +144,54 @@ function Opening({ go, last }) {
             <View>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <B style={{ fontSize: 36, letterSpacing: -1.7, color: i ? "white" : "black" }}>
-                  {i ? "Kazan" : "Gönder"}
+                  {i ? t("app.kazan") : t("app.gonder")}
                 </B>
                 <Arrow dark={i} />
               </View>
               <Y style={{ color: i ? "#AFAFAF" : "#545454" }}>
-                {i ? "Bir görev yap, ücretini al." : "Birine tesadüf gönder."}
+                {i ? t("app.kazanAlt") : t("app.gonderAlt")}
               </Y>
             </View>
           </Pressable>
         ))}
       </View>
       <View style={{ alignItems: "flex-start" }}>
-        <Link label="Suç ortağıyım" onPress={() => go("ortak")} />
+        <Link label={t("app.ortak")} onPress={() => go("ortak")} />
         {last && (
-          <Link label={"Son modun: " + (last === "el" ? "Kazan" : "Gönder")} onPress={() => go(last)} />
+          <Link label={t("app.son", { mod: last === "el" ? t("app.kazan") : t("app.gonder") })} onPress={() => go(last)} />
         )}
       </View>
     </ScrollView>
   );
 }
+// Native'de kalıcı depo yok (AsyncStorage kurulu değil): oturum boyunca bellekte tutulur.
+let bellekMod = null;
+function sonModOku() {
+  if (Platform.OS === "web")
+    try {
+      return ["gonderen", "el"].find((v) => v === localStorage.getItem("tesadufMod")) || null;
+    } catch {
+      return null;
+    }
+  return bellekMod;
+}
+const ustBosluk = Platform.OS === "ios" ? 58 : Platform.OS === "android" ? NativeStatus.currentHeight || 24 : 0;
+
 export default function App() {
   const [params] = useState(initial),
-    [last, remember] = useState(() => {
-      try {
-        return ["gonderen", "el"].find((v) => v === localStorage.getItem("tesadufMod"));
-      } catch {
-        return null;
-      }
-    }),
-    [role, setRole] = useState(Object.hasOwn(screens, params.rol) ? params.rol : ""),
+    [last, remember] = useState(sonModOku),
+    { dil } = useDil(),
+    [role, setRole] = useState(params.rol && screens[params.rol] ? params.rol : ""),
     dark = role === "el";
   function go(r) {
     setRole(r);
     if (["el", "gonderen"].includes(r)) {
       remember(r);
-      try {
-        localStorage.setItem("tesadufMod", r);
-      } catch {}
+      bellekMod = r;
+      if (Platform.OS === "web")
+        try {
+          localStorage.setItem("tesadufMod", r);
+        } catch {}
     }
   }
   const Screen = screens[role];
@@ -188,7 +200,7 @@ export default function App() {
       <View
         style={{
           flex: 1,
-          paddingTop: Platform.OS === "android" ? NativeStatus.currentHeight : 0,
+          paddingTop: ustBosluk,
           paddingBottom: Platform.OS === "android" ? 24 : 0,
           backgroundColor: dark ? "black" : "white",
         }}
@@ -206,26 +218,33 @@ export default function App() {
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Mod seçimine dön"
+            accessibilityLabel={t("app.don")}
             onPress={() => go("")}
             style={{ flex: 1, paddingLeft: 8 }}
           >
-            <B style={{ fontSize: 24, letterSpacing: -1.35 }}>Tesadüf</B>
+            <B style={{ fontSize: 24, letterSpacing: -1.1 }}>{t("marka")}</B>
           </Pressable>
           {["el", "gonderen"].includes(role) && (
             <Link
               dark={dark}
-              label={dark ? "Gönder’e geç" : "Kazan’a geç"}
+              label={dark ? t("app.gonderGec") : t("app.kazanGec")}
               onPress={() => go(dark ? "gonderen" : "el")}
             />
           )}
           <Link
             dark={dark}
-            label={role === "ayar" ? "Mod seç" : "Ayar"}
+            label={role === "ayar" ? t("app.modlar") : t("app.ayar")}
             onPress={() => go(role === "ayar" ? "" : "ayar")}
           />
         </View>
-        {Screen ? <Screen baslangic={params} /> : <Opening go={go} last={last} />}
+        <KeyboardAvoidingView
+          key={"k" + role}
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          enabled={Platform.OS === "ios"}
+        >
+          {Screen ? <Screen baslangic={params} dil={dil} /> : <Opening go={go} last={last} />}
+        </KeyboardAvoidingView>
       </View>
     </Theme.Provider>
   );

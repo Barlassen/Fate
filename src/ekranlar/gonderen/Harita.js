@@ -4,10 +4,11 @@ import { tl } from "../../api";
 import { B, Btn, Cip, Girdi, R, Y } from "../../ui";
 
 import { Bolum, Uyari } from "./Gorunum";
+import { t, tv } from "../../dil";
 
 const ortakJest = (jest) => ["alkis", "sarki"].includes(jest);
 export const satir = { flexDirection: "row", flexWrap: "wrap", alignItems: "center" };
-export const baglantiHatasi = "Ayar’dan sunucu adresini kontrol et.";
+export const baglantiHatasi = "";
 export function fiyat(duraklar) {
   const n = duraklar.length;
   return (n === 3 ? 29900 : n * 9900) + duraklar.filter((d) => d.ozelSarki).length * 5000;
@@ -52,7 +53,8 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
   }
   return (
     <Bolum>
-      <B>{nokta.ad}</B>
+      <B style={{ fontSize: 22 }}>{nokta.ad}</B>
+      {!nokta.eller.length && <Y soluk>{t("g.noktaBos")}</Y>}
       {nokta.eller.map((el) => (
         <View key={el.id} style={st.el}>
           {el.jestler.map((j) => {
@@ -68,28 +70,33 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
                   flexDirection: "row",
                   alignItems: "center",
                   padding: 12,
-                  backgroundColor: aktif ? "#EEE" : "white",
+                  paddingHorizontal: 12,
+                  marginHorizontal: -12,
+                  borderRadius: 8,
+                  borderWidth: 2,
+                  borderColor: aktif ? "#000" : "transparent",
+                  backgroundColor: "white",
                   opacity: kilitli ? 0.45 : 1,
                 }}
               >
                 <View style={{ flex: 1 }}>
                   <B>{adlar[j] || j}</B>
                   <Y soluk>
-                    {el.tip}, {el.takvim}
+                    {tv("tip." + el.tip, el.tip)}, {el.takvim}
                   </Y>
                 </View>
-                <B>99 TL</B>
+                <B>{tl(9900)}</B>
               </Pressable>
             );
           })}
-          {!sucOrtagi && el.jestler.some(ortakJest) && <Y soluk>Alkış ve şarkı için suç ortağı gerekir.</Y>}
+          {!sucOrtagi && el.jestler.some(ortakJest) && <Y soluk>{t("g.sarkiOrtak")}</Y>}
         </View>
       ))}
       {secim && (
         <View>
           {sarkili && (
             <>
-              <B>Şarkı</B>
+              <B>{t("g.sarki")}</B>
               <View style={satir}>
                 {secim.el.repertuvar?.map((ad) => (
                   <Cip
@@ -102,19 +109,19 @@ function ElSecimi({ nokta, adlar, sucOrtagi, ekle, dolu }) {
                     }}
                   />
                 ))}
-                <Cip title="Repertuvar dışı şarkı (+50 TL)" secili={ozel} onPress={() => ozelSec(true)} />
+                <Cip title={t("g.ozelSarki")} secili={ozel} onPress={() => ozelSec(true)} />
               </View>
-              {ozel && <Girdi etiket="Özel şarkının adı" value={ozelAd} onChangeText={ozelAdYaz} />}
+              {ozel && <Girdi etiket={t("g.ozelSarkiAd")} value={ozelAd} onChangeText={ozelAdYaz} />}
             </>
           )}
-          <B>Saat dilimi</B>
+          <B>{t("g.dilim")}</B>
           <View style={satir}>
             {dilimler.map((d) => (
               <Cip key={d} title={d} secili={dilim === d} onPress={() => dilimSec(d)} />
             ))}
           </View>
           <Btn
-            title={dolu ? "8 durak seçtin" : "Ekle"}
+            title={dolu ? t("g.dolu") : t("g.ekle")}
             disabled={dolu || (sarkili && !sarkiAdi)}
             onPress={ekleSecimi}
           />
@@ -132,8 +139,8 @@ export function Sepet({ duraklar, degistir }) {
   }
   return (
     <Bolum>
-      <B>Duraklar ({duraklar.length}/8)</B>
-      {!duraklar.length && <Y soluk>Haritadan ilk durağını seç.</Y>}
+      <B>{t("g.duraklar", { n: duraklar.length })}</B>
+      {!duraklar.length && <Y soluk>{t("g.durakBos")}</Y>}
       {duraklar.map((d, i) => (
         <View key={i} style={st.el}>
           <B>
@@ -145,19 +152,20 @@ export function Sepet({ duraklar, degistir }) {
           {d.sarki && (
             <Y>
               {d.sarki}
-              {d.ozelSarki ? " (+50 TL)" : ""}
+              {d.ozelSarki ? " (+" + tl(5000) + ")" : ""}
             </Y>
           )}
           {degistir && (
             <View style={satir}>
-              {i > 0 && <Cip title="Yukarı taşı" onPress={() => tasi(i, -1)} />}
-              {i < duraklar.length - 1 && <Cip title="Aşağı taşı" onPress={() => tasi(i, 1)} />}
-              <Cip title="Sil" onPress={() => degistir(duraklar.filter((_, n) => n !== i))} />
+              {i > 0 && <Cip title={t("g.yukari")} onPress={() => tasi(i, -1)} />}
+              {i < duraklar.length - 1 && <Cip title={t("g.asagi")} onPress={() => tasi(i, 1)} />}
+              <Cip title={t("g.sil")} onPress={() => degistir(duraklar.filter((_, n) => n !== i))} />
             </View>
           )}
         </View>
       ))}
-      <B>Toplam {tl(fiyat(duraklar))}</B>
+      <B>{t("g.toplam", { fiyat: tl(fiyat(duraklar)) })}</B>
+      <Y soluk>{t("g.fiyatNot")}</Y>
     </Bolum>
   );
 }
@@ -168,18 +176,30 @@ export default function Harita({ veri, hata, yenile, ad, sec, sucOrtagi, durakla
     <>
       {hata && (
         <>
-          <Uyari metin={baglantiHatasi} />
-          <Btn title="Tekrar dene" onPress={yenile} />
+          <Uyari metin={t("genel.baglanti")} />
+          <Btn title={t("genel.tekrar")} onPress={yenile} />
         </>
       )}
       {veri ? (
-        <View style={satir}>
+        <View>
           {veri.noktalar.map((n, i) => (
-            <Cip key={n.ad} title={i + 1 + ". " + n.ad} secili={ad === n.ad} onPress={() => sec(n.ad)} />
+            <Pressable
+              key={n.ad}
+              accessibilityRole="button"
+              accessibilityState={{ selected: ad === n.ad }}
+              onPress={() => sec(n.ad)}
+              style={st.nokta}
+            >
+              <View style={[st.no, ad === n.ad && { backgroundColor: R.mavi }]}>
+                <Y style={{ color: "white", fontWeight: "700", fontSize: 14 }}>{i + 1}</Y>
+              </View>
+              <B style={{ flex: 1, fontSize: 17 }}>{n.ad}</B>
+              <Y soluk>{t("g.noktaSayi", { n: n.eller.length })}</Y>
+            </Pressable>
           ))}
         </View>
       ) : (
-        <Y soluk>Noktalar yükleniyor…</Y>
+        <Y soluk>{t("g.noktalarYukleniyor")}</Y>
       )}
       {yer && (
         <ElSecimi
@@ -197,5 +217,14 @@ export default function Harita({ veri, hata, yenile, ad, sec, sucOrtagi, durakla
 }
 
 const st = StyleSheet.create({
-  el: { borderTopWidth: 1, borderColor: R.cizgi, marginVertical: 8, paddingTop: 10, gap: 4 },
+  el: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: R.cizgi, marginVertical: 4, paddingTop: 8, gap: 4 },
+  nokta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 52,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: R.cizgi,
+  },
+  no: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
 });

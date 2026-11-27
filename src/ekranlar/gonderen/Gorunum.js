@@ -1,13 +1,14 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { B, R, Y } from "../../ui";
+import { t } from "../../dil";
 
 export const Bolum = ({ children }) => <View style={st.bolum}>{children}</View>;
 export const Uyari = ({ metin }) => (metin ? <Y style={st.uyari}>{metin}</Y> : null);
 
 export function Karar({ baslik, gerekce, kaynak }) {
-  const tur = kaynak?.split(" (")[0];
-  const ad = { AI: "AI kararı", yedek: "yedek kurallar", kural: "kural" }[tur] || tur;
+  const k = String(kaynak || "");
+  const ad = !k ? "" : /^AI/i.test(k) ? t("g.kaynakAI") : /^yedek/i.test(k) ? t("g.kaynakYedek") : /^kural/i.test(k) ? t("g.kaynakKural") : k;
   return (
     <Bolum>
       <B style={st.baslik}>{baslik}</B>

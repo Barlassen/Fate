@@ -1,30 +1,19 @@
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { B, Btn, R, Y } from "../../ui";
+import { t, tv } from "../../dil";
 
 export const kapali = (durum) => ["teslim", "istemedi", "gelmedi", "iade"].includes(durum);
-export const durumAdi = {
-  teklif: "El aranıyor",
-  atandi: "El bulundu",
-  el_burada: "El noktada",
-  hedef_geliyor: "Hedef yolda",
-  kanit_inceleniyor: "AI bakıyor",
-  kanit_ret: "Kanıt reddedildi",
-  elle_onay_bekliyor: "Onay bekliyor",
-  onaylandi: "Hazır",
-  teslim: "Ulaştı",
-  istemedi: "Hedef istemedi",
-  gelmedi: "Gelmedi",
-  iade: "Durduruldu",
-};
+// durumAdi[durum] → o anki dilde görünen ad (sözlükte yoksa durum kodu).
+export const durumAdi = new Proxy({}, { get: (_, k) => (typeof k === "string" ? tv("durum." + k, k) : undefined) });
 
-export const sinyalMetni = (metin) => metin?.replace(/!/g, "");
+export const sinyalMetni = (metin) => metin?.replace(/!/g, "").replace(/^El\b:?\s*/, "Tesadüfçü: ");
 
 export function IslemHatasi({ hata }) {
   const baglanti = /network|fetch|bağlan|internet|timeout|load failed/i.test(hata || "");
   return hata ? (
     <Y style={{ color: R.kirmizi, marginVertical: 6 }}>
-      {baglanti ? "Sunucuya ulaşılamadı. Ayar'dan adresi kontrol et." : hata}
+      {baglanti ? t("genel.baglanti") : hata}
     </Y>
   ) : null;
 }
@@ -41,7 +30,7 @@ export function useIslem() {
     try {
       await is();
     } catch (e) {
-      setHata(e.message || "İşlem tamamlanamadı.");
+      setHata(e.message || t("genel.islem"));
     } finally {
       kilit.current = false;
       setMesgul(null);
@@ -54,8 +43,8 @@ export function Onay({ soru, onayla, vazgec, disabled }) {
   return (
     <View>
       <B>{soru}</B>
-      <Btn title="Onayla" tur="kirmizi" disabled={disabled} onPress={onayla} />
-      <Btn title="Vazgeç" tur="acik" onPress={vazgec} />
+      <Btn title={t("genel.onayla")} tur="kirmizi" disabled={disabled} onPress={onayla} />
+      <Btn title={t("genel.vazgec")} tur="acik" onPress={vazgec} />
     </View>
   );
 }
